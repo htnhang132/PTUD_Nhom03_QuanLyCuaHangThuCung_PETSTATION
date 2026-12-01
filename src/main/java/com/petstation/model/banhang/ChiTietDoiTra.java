@@ -60,7 +60,7 @@ public class ChiTietDoiTra implements Serializable {
     }
 
     public void setSoLuong(int soLuong) {
-        if (soLuong < 0) throw new IllegalArgumentException("Số lượng đổi trả không được âm.");
+        if (soLuong <= 0) throw new IllegalArgumentException("Số lượng đổi trả phải lớn hơn 0.");
         this.soLuong = soLuong;
     }
 

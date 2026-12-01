@@ -249,11 +249,13 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
             long donGia,
             double thueGtgt) {
         String maSp = maSanPham != null && !maSanPham.isBlank() ? maSanPham : null;
+        String maHangMuc = HangMucThanhToanSQL.dangKy(maSp, maDichVu);
         ThaoTacSQL.capNhat(
                 "INSERT INTO"
-                    + " chi_tiet_hoa_don(ma_hoa_don,ma_san_pham,ma_dich_vu,ten_hang,so_luong,don_gia,thue_gtgt)"
-                    + " VALUES(?,?,?,?,?,?,?)",
+                    + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,ma_dich_vu,ten_hang,so_luong,don_gia,thue_gtgt)"
+                    + " VALUES(?,?,?,?,?,?,?,?)",
                 maHoaDon,
+                maHangMuc,
                 maSp,
                 maDichVu,
                 tenHang != null ? tenHang : "",
@@ -289,11 +291,12 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
     @Override
     public int ghiPhanBoLo(String maHoaDon, String maSanPham, String maLo, int soLuong) {
         return ThaoTacSQL.capNhat(
-                "INSERT INTO phan_bo_lo_hoa_don(ma_dong,ma_lo,so_luong,gia_von) SELECT"
-                        + " c.ma_dong,?,?,COALESCE(l.gia_nhap,p.gia_nhap_gan_nhat,0) FROM"
-                        + " chi_tiet_hoa_don c JOIN lo_hang l ON l.ma_san_pham=c.ma_san_pham AND"
-                        + " l.ma_lo=? JOIN san_pham p ON p.ma_san_pham=c.ma_san_pham WHERE"
-                        + " c.ma_hoa_don=? AND c.ma_san_pham=?",
+                "INSERT INTO phan_bo_lo_hoa_don(ma_hoa_don,ma_hang_muc,ma_lo,so_luong,gia_von)"
+                    + " SELECT"
+                    + " c.ma_hoa_don,c.ma_hang_muc,?,?,COALESCE(l.gia_nhap,p.gia_nhap_gan_nhat,0)"
+                    + " FROM chi_tiet_hoa_don c JOIN lo_hang l ON l.ma_san_pham=c.ma_san_pham AND"
+                    + " l.ma_lo=? JOIN san_pham p ON p.ma_san_pham=c.ma_san_pham WHERE"
+                    + " c.ma_hoa_don=? AND c.ma_san_pham=?",
                 maLo,
                 soLuong,
                 maLo,
@@ -397,11 +400,11 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
                 ThaoTacSQL.truyVan(
                         "SELECT"
                             + " h.thanh_toan_luc,h.ma_hoa_don,h.tam_tinh,h.giam_gia,h.tong_tien,h.hinh_thuc_thanh_toan,h.tien_khach_dua,h.tien_thoi,COALESCE(k.ho_ten,N'Khách"
-                            + " lẻ'),COALESCE(h.ma_voucher,''),COALESCE(n.ho_ten,N'Thu ngân') FROM"
-                            + " hoa_don h LEFT JOIN phien_lam_viec p ON p.ma_phien=h.ma_phien LEFT"
-                            + " JOIN nhan_vien n ON n.ma_nhan_vien=h.ma_nhan_vien LEFT JOIN"
-                            + " khach_hang k ON k.ma_khach_hang=h.ma_khach_hang WHERE"
-                            + " h.ma_hoa_don=?",
+                            + " lẻ'),COALESCE(h.ma_voucher,''),COALESCE(n.ho_ten,N'Thu"
+                            + " ngân'),h.diem_cong FROM hoa_don h LEFT JOIN phien_lam_viec p ON"
+                            + " p.ma_phien=h.ma_phien LEFT JOIN nhan_vien n ON"
+                            + " n.ma_nhan_vien=h.ma_nhan_vien LEFT JOIN khach_hang k ON"
+                            + " k.ma_khach_hang=h.ma_khach_hang WHERE h.ma_hoa_don=?",
                         maHoaDon);
         if (rows.isEmpty()) return Optional.empty();
         Object[] r = rows.get(0);
@@ -416,7 +419,8 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
         HoaDon hd = new HoaDon();
         hd.setThanhToanLuc(DuLieu.chuyenLocalDateTime(r[0]));
         hd.setMaHoaDon(r[1] != null ? r[1].toString() : maHoaDon);
-        hd.napSnapshot(tamTinh, tongTien, tienThoi, 0);
+        hd.napSnapshot(
+                tamTinh, tongTien, tienThoi, r[11] != null ? ((Number) r[11]).intValue() : 0);
         hd.setGiamGia(giamGia);
         hd.setHinhThucThanhToan(r[5] != null ? r[5].toString() : null);
         hd.setTienKhachDua(r[6] != null ? ((Number) r[6]).longValue() : 0L);
@@ -436,6 +440,7 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
                     + " p.ma_san_pham,c.ma_dich_vu,COALESCE(c.ten_hang,p.ten),c.don_gia",
                 r -> {
                     ChiTietHoaDon ct = new ChiTietHoaDon();
+                    ct.setHoaDon(new HoaDon(maHoaDon));
                     if (r[0] != null && !r[0].toString().isBlank()) {
                         SanPham sp = new SanPham();
                         sp.setMaSanPham(r[0].toString());
@@ -450,6 +455,7 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
                         } else {
                             PhieuTiepNhanSpa phieuSpa = new PhieuTiepNhanSpa();
                             phieuSpa.setMaPhieu(maDv);
+                            phieuSpa.setGoiDichVu(new GoiDichVuSpa(maDv));
                             ct.setPhieuSpa(phieuSpa);
                         }
                     }
@@ -485,12 +491,14 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
     @Override
     public int capNhatTreo(
             String maHoaDon, String maSanPham, String tenHang, long donGia, int soLuong) {
+        String maHangMuc = HangMucThanhToanSQL.dangKy(maSanPham, null);
         int r =
                 ThaoTacSQL.capNhat(
                         "INSERT INTO"
-                            + " chi_tiet_hoa_don(ma_hoa_don,ma_san_pham,ma_dich_vu,ten_hang,don_gia,so_luong)"
-                            + " VALUES(?,?,?,?,?,?)",
+                            + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,ma_dich_vu,ten_hang,don_gia,so_luong)"
+                            + " VALUES(?,?,?,?,?,?,?)",
                         maHoaDon,
+                        maHangMuc,
                         maSanPham,
                         maSanPham,
                         tenHang != null ? tenHang : "",
@@ -600,8 +608,8 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
     @Override
     public List<ChiTietHoaDon> layDichVuSpaQuyetToan(String maPhieuSpa) {
         return ThaoTacSQL.truyVanDanhSach(
-                "SELECT COALESCE(ma_goi,CONCAT('SPA-',ma_chi_tiet)),ten_dich_vu,don_gia,so_luong"
-                        + " FROM chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_chi_tiet",
+                "SELECT ma_goi,ten_dich_vu,don_gia,so_luong"
+                        + " FROM chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_goi",
                 r -> taoChiTietSpa(maPhieuSpa, r),
                 maPhieuSpa);
     }
@@ -650,7 +658,8 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
         kiemTraPhanBoDayDu(maHoaDon);
         return ThaoTacSQL.truyVanDanhSach(
                 "SELECT a.ma_lo,a.so_luong FROM phan_bo_lo_hoa_don a"
-                        + " JOIN chi_tiet_hoa_don c ON c.ma_dong=a.ma_dong WHERE c.ma_hoa_don=?",
+                        + " JOIN chi_tiet_hoa_don c ON c.ma_hoa_don=a.ma_hoa_don"
+                        + " AND c.ma_hang_muc=a.ma_hang_muc WHERE c.ma_hoa_don=?",
                 r -> taoLoTon(r, true),
                 maHoaDon);
     }
@@ -676,7 +685,8 @@ public final class HoaDonDAOImpl implements HoaDonDAO {
                         "SELECT COUNT(*) FROM chi_tiet_hoa_don c WHERE c.ma_hoa_don=?"
                                 + " AND c.ma_san_pham IS NOT NULL AND c.so_luong<>COALESCE("
                                 + " (SELECT SUM(a.so_luong) FROM phan_bo_lo_hoa_don a"
-                                + " WHERE a.ma_dong=c.ma_dong),0)",
+                                + " WHERE a.ma_hoa_don=c.ma_hoa_don"
+                                + " AND a.ma_hang_muc=c.ma_hang_muc),0)",
                         maHoaDon)
                 > 0) {
             throw new IllegalStateException(

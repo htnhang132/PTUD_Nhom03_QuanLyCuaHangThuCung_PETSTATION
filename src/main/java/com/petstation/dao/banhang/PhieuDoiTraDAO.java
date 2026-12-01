@@ -1,5 +1,6 @@
 package com.petstation.dao.banhang;
 
+import com.petstation.dto.DongHoaDonDoiTra;
 import com.petstation.model.banhang.ChiTietDoiTra;
 import com.petstation.model.banhang.ChiTietHoaDon;
 import com.petstation.model.banhang.HoaDon;
@@ -14,7 +15,7 @@ import java.util.Optional;
 public interface PhieuDoiTraDAO {
     List<HoaDon> timHoaDon(String tuKhoa);
 
-    List<ChiTietDoiTra> layDongHoaDon(String maHoaDon);
+    List<DongHoaDonDoiTra> layDongHoaDon(String maHoaDon);
 
     List<SanPham> timPhuKien(String tuKhoa);
 

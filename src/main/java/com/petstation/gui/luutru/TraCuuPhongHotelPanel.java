@@ -1202,13 +1202,19 @@ public final class TraCuuPhongHotelPanel extends CoSoPanel {
     }
 
     private void nhanPhongHopDong(String maHd) {
-        if (!HopThoai.xacNhan(this, "Xác nhận check-in (nhận phòng) cho hợp đồng #" + maHd + "?")) {
+        if (!HopThoai.xacNhan(
+                this,
+                "Đã kiểm tra tình trạng sức khỏe hiện tại và xác nhận thú cưng đủ điều kiện tiếp"
+                        + " nhận?\n"
+                        + "Nhận phòng cho hợp đồng #"
+                        + maHd
+                        + "?")) {
             return;
         }
         TacVuNen.chayCoPhien(
                 this,
                 () -> true,
-                () -> luuTruService.kiemTraVao(maHd),
+                () -> luuTruService.kiemTraVao(maHd, true),
                 () -> {
                     lamMoiVaThongBao();
                     HopThoai.hienThiThanhCong(this, "Đã nhận phòng hợp đồng #" + maHd + ".");

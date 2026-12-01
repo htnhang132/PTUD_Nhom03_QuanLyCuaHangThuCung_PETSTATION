@@ -18,7 +18,7 @@ BEGIN TRY
 BEGIN TRANSACTION;
 
 -- 002 không xóa/chèn đè database đã có dữ liệu nghiệp vụ.
-IF NOT EXISTS(SELECT 1 FROM dbo.cai_dat WHERE ma_cai_dat='PHIEN_BAN_CSDL' AND gia_tri='20261124')
+IF NOT EXISTS(SELECT 1 FROM dbo.cai_dat WHERE ma_cai_dat='PHIEN_BAN_CSDL' AND gia_tri='20261201')
     THROW 51000,N'Hãy chạy thành công 001_schema.sql trước khi chạy 002_sample_data.sql.',1;
 DECLARE @khoa int;
 EXEC @khoa=sys.sp_getapplock @Resource=N'PetStation.SchemaSetup',
@@ -742,8 +742,12 @@ VALUES
     (N'PXK00000005', N'LO00000059', 4, 650000.00);
 
 -- 18. CHI TIẾT HÓA ĐƠN
-INSERT INTO dbo.[chi_tiet_hoa_don] ([ma_hoa_don], [ma_san_pham], [ma_lo], [so_luong], [don_gia], [giam_gia], [thue_gtgt], [ma_dich_vu], [ten_hang])
-VALUES
+INSERT dbo.hang_muc_thanh_toan SELECT ma_san_pham,ma_san_pham,NULL,'SAN_PHAM' FROM dbo.san_pham;
+INSERT dbo.hang_muc_thanh_toan SELECT ma_goi,NULL,ma_goi,'SPA' FROM dbo.goi_dich_vu_spa;
+INSERT dbo.hang_muc_thanh_toan VALUES('HOTEL-ROOM',NULL,NULL,'HOTEL');
+INSERT INTO dbo.chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,ma_lo,so_luong,don_gia,giam_gia,thue_gtgt,ma_dich_vu,ten_hang)
+SELECT ma_hoa_don,COALESCE(ma_san_pham,NULLIF(ma_dich_vu,'')),ma_san_pham,ma_lo,so_luong,don_gia,giam_gia,thue_gtgt,ma_dich_vu,ten_hang
+FROM (VALUES
     (N'HD2610190001', N'SP000001', N'LO00000001', 1, 160000.00, 0.00, 0.00, N'', N'Thức ăn hạt cho mèo ROYAL CANIN Fit 32 — Gói 400g'),
     (N'HD2610190002', N'SP000002', N'LO00000002', 1, 170000.00, 0.00, 0.00, N'', N'Thức ăn hạt cho chó ROYAL CANIN Mini Adult — Gói 800g'),
     (N'HD2610190003', N'SP000003', N'LO00000003', 1, 180000.00, 0.00, 0.00, N'', N'Pate cho mèo WHISKAS vị cá hồi túi 85g (Combo)'),
@@ -780,7 +784,7 @@ VALUES
     (N'HD2610190034', N'SP000046', N'LO00000047', 1, 250000.00, 0.00, 0.00, N'', N'Khay vệ sinh cho mèo MAKAR Cat Litter Station'),
     (N'HD2610190034', N'SP000048', N'LO00000049', 1, 240000.00, 0.00, 0.00, N'', N'Cát vệ sinh cho mèo than hoạt tính IRIS OHYAMA'),
     (N'HD2610190035', N'SP000002', N'LO00000002', 2, 145000.00, 0.00, 0.00, N'', N'Thức ăn hạt cho chó ROYAL CANIN Mini Adult — Gói 800g'),
-    (N'HD2610190035', N'SP000015', N'LO00000016', 1, 160000.00, 0.00, 0.00, N'', N'Cát vệ sinh cho mèo siêu vón IRIS OHYAMA KFAG-100');
+    (N'HD2610190035', N'SP000015', N'LO00000016', 1, 160000.00, 0.00, 0.00, N'', N'Cát vệ sinh cho mèo siêu vón IRIS OHYAMA KFAG-100')) AS v(ma_hoa_don,ma_san_pham,ma_lo,so_luong,don_gia,giam_gia,thue_gtgt,ma_dich_vu,ten_hang);
 
 -- 30. PHIẾU ĐỔI TRẢ
 INSERT INTO dbo.[phieu_doi_tra] ([ma_phieu], [ma_hoa_don], [ma_nhan_vien], [chenh_lech], [trang_thai], [tao_luc], [ly_do], [loai_phieu], [ma_hoa_don_thay_the], [gia_tri_duoc_doi], [khoa_thao_tac])
@@ -873,8 +877,8 @@ ALTER SEQUENCE dbo.[seq_ma_chung] RESTART WITH 1;
 -- Dữ liệu mẫu có chứng từ một lô: lưu phân bổ thực, không suy diễn cho dữ liệu vận hành cũ.
 UPDATE c SET ma_san_pham=NULL FROM dbo.chi_tiet_hoa_don c
  WHERE NOT EXISTS(SELECT 1 FROM dbo.san_pham p WHERE p.ma_san_pham=c.ma_san_pham);
-INSERT dbo.phan_bo_lo_hoa_don(ma_dong,ma_lo,so_luong,gia_von)
- SELECT c.ma_dong,c.ma_lo,c.so_luong,COALESCE(l.gia_nhap,p.gia_nhap_gan_nhat,0)
+INSERT dbo.phan_bo_lo_hoa_don(ma_hoa_don,ma_hang_muc,ma_lo,so_luong,gia_von)
+ SELECT c.ma_hoa_don,c.ma_hang_muc,c.ma_lo,c.so_luong,COALESCE(l.gia_nhap,p.gia_nhap_gan_nhat,0)
  FROM dbo.chi_tiet_hoa_don c JOIN dbo.lo_hang l ON l.ma_lo=c.ma_lo
  JOIN dbo.san_pham p ON p.ma_san_pham=c.ma_san_pham WHERE c.ma_lo IS NOT NULL;
 INSERT dbo.chi_tiet_phieu_spa(ma_phieu,ma_goi,ten_dich_vu,don_gia,so_luong,can_doi_chieu)
@@ -890,7 +894,7 @@ SELECT l.ma_lo,l.ma_san_pham,COALESCE(l.gia_nhap,p.gia_nhap_gan_nhat,1) gia,
  l.han_su_dung,
  l.so_luong_ton-(COALESCE((SELECT SUM(c.so_luong) FROM chi_tiet_phieu_nhap c JOIN phieu_nhap_kho n
  ON n.ma_phieu_nhap=c.ma_phieu_nhap WHERE c.ma_lo=l.ma_lo AND n.trang_thai='DA_NHAP'),0)
- -COALESCE((SELECT SUM(a.so_luong) FROM phan_bo_lo_hoa_don a JOIN chi_tiet_hoa_don c ON c.ma_dong=a.ma_dong
+ -COALESCE((SELECT SUM(a.so_luong) FROM phan_bo_lo_hoa_don a JOIN chi_tiet_hoa_don c ON c.ma_hoa_don=a.ma_hoa_don AND c.ma_hang_muc=a.ma_hang_muc
  JOIN hoa_don h ON h.ma_hoa_don=c.ma_hoa_don WHERE a.ma_lo=l.ma_lo AND h.trang_thai='DA_THANH_TOAN'),0)
  -COALESCE((SELECT SUM(c.so_luong) FROM chi_tiet_phieu_xuat c JOIN phieu_xuat_kho x ON x.ma_phieu_xuat=c.ma_phieu_xuat
  WHERE c.ma_lo=l.ma_lo AND x.trang_thai='DA_XUAT'),0)

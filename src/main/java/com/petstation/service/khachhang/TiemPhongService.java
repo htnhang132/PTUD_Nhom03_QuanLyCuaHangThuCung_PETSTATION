@@ -102,6 +102,14 @@ public final class TiemPhongService {
     }
 
     public KetQuaTiemPhong danhGiaNhanSpa(String ma) {
+        return danhGiaTiepNhan(ma, "Spa");
+    }
+
+    public KetQuaTiemPhong danhGiaNhanHotel(String ma) {
+        return danhGiaTiepNhan(ma, "Hotel");
+    }
+
+    private KetQuaTiemPhong danhGiaTiepNhan(String ma, String dichVu) {
         if (ma == null || ma.isBlank())
             return khongDat(false, 0, 0, null, 0, "Chưa chọn thú cưng để kiểm tra hồ sơ.", null);
         TiemPhongDAO.ThongTinThuCung thu = timThuCungAnToan(ma);
@@ -116,7 +124,9 @@ public final class TiemPhongService {
                     0,
                     null,
                     0,
-                    "Chưa có thông tin ngày sinh; thú cưng cần đủ 2 tháng tuổi để nhận Spa.",
+                    "Chưa có thông tin ngày sinh; thú cưng cần đủ 2 tháng tuổi để nhận "
+                            + dichVu
+                            + ".",
                     null);
         int thangTuoi = DuLieu.tinhThangTuoi(thu.ngaySinh, homNay);
         LocalDate ngayDuTuoi = thu.ngaySinh.plusMonths(2);
@@ -141,7 +151,7 @@ public final class TiemPhongService {
                             + " ngày).",
                     ngayDuTuoi);
         }
-        return danhGiaSoMuiTiem(thu.maThuCung, thangTuoi, homNay);
+        return danhGiaSoMuiTiem(thu.maThuCung, thangTuoi, homNay, dichVu);
     }
 
     private TiemPhongDAO.ThongTinThuCung timThuCungAnToan(String ma) {
@@ -152,8 +162,18 @@ public final class TiemPhongService {
         }
     }
 
-    private KetQuaTiemPhong danhGiaSoMuiTiem(String maThuCung, int thangTuoi, LocalDate homNay) {
+    private KetQuaTiemPhong danhGiaSoMuiTiem(
+            String maThuCung, int thangTuoi, LocalDate homNay, String dichVu) {
         List<TiemPhongDAO.MucTiemPhong> lichSu = tiemPhongDAO.layLichSu(maThuCung);
+        if (lichSu.stream().anyMatch(m -> m.ngayTiem == null || m.ngayTiem.isAfter(homNay)))
+            return khongDat(
+                    true,
+                    thangTuoi,
+                    0,
+                    null,
+                    0,
+                    "Hồ sơ tiêm phòng có ngày tiêm thiếu hoặc ở tương lai. Vui lòng kiểm tra lại.",
+                    null);
         int soMui = lichSu.size();
         if (soMui == 0)
             return khongDat(
@@ -163,7 +183,9 @@ public final class TiemPhongService {
                     null,
                     0,
                     "Chưa ghi nhận hồ sơ tiêm phòng. Quy định cửa hàng yêu cầu tối thiểu 2 mũi"
-                            + " vắc-xin trước khi nhận Spa.",
+                            + " vắc-xin trước khi nhận "
+                            + dichVu
+                            + ".",
                     null);
         if (soMui < 2)
             return khongDat(
@@ -175,6 +197,12 @@ public final class TiemPhongService {
                     "Mới ghi nhận 1 mũi tiêm phòng. Quy định cửa hàng yêu cầu tối thiểu 2 mũi"
                             + " vắc-xin để đảm bảo kháng thể.",
                     null);
+        return danhGiaKhoangCachMuiCuoi(lichSu, thangTuoi, homNay);
+    }
+
+    private KetQuaTiemPhong danhGiaKhoangCachMuiCuoi(
+            List<TiemPhongDAO.MucTiemPhong> lichSu, int thangTuoi, LocalDate homNay) {
+        int soMui = lichSu.size();
         LocalDate ngayMuiCuoi =
                 lichSu.stream()
                         .map(r -> r.ngayTiem)
@@ -246,5 +274,11 @@ public final class TiemPhongService {
         if (!kq.duDieuKien) {
             throw new IllegalArgumentException(kq.thongDiep);
         }
+    }
+
+    public void kiemTraNhanHotel(String ma) {
+        phienDangNhapService.yeuCau(Quyen.QUAN_LY_LUU_TRU);
+        KetQuaTiemPhong kq = danhGiaNhanHotel(ma);
+        if (!kq.duDieuKien) throw new IllegalArgumentException(kq.thongDiep);
     }
 }

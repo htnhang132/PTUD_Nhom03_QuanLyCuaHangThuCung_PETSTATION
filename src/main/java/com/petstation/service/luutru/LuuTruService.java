@@ -22,6 +22,7 @@ import com.petstation.service.hethong.CaiDatService;
 import com.petstation.service.hethong.NhatKyHeThongService;
 import com.petstation.service.hethong.PhienDangNhapService;
 import com.petstation.service.khachhang.ThuCungService;
+import com.petstation.service.khachhang.TiemPhongService;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -36,14 +37,22 @@ public final class LuuTruService {
 
     private final HoaDonDAO banHangDAO;
     private final HopDongLuuTruDAO luuTruDAO;
+    private final TiemPhongService tiemPhongService;
 
     public LuuTruService() {
         this(new HoaDonDAOImpl(), new HopDongLuuTruDAOImpl());
     }
 
     public LuuTruService(HoaDonDAO banHangDAO, HopDongLuuTruDAO luuTruDAO) {
+        this(banHangDAO, luuTruDAO, new TiemPhongService());
+    }
+
+    public LuuTruService(
+            HoaDonDAO banHangDAO, HopDongLuuTruDAO luuTruDAO, TiemPhongService tiemPhongService) {
         this.banHangDAO = Objects.requireNonNull(banHangDAO, "banHangDAO không được null");
         this.luuTruDAO = Objects.requireNonNull(luuTruDAO, "luuTruDAO không được null");
+        this.tiemPhongService =
+                Objects.requireNonNull(tiemPhongService, "tiemPhongService không được null");
     }
 
     // 2. ĐẶT PHÒNG & GIỮ PHÒNG
@@ -530,8 +539,11 @@ public final class LuuTruService {
 
     // 5. NHẬN PHÒNG, NHẬT KÝ & BẢO TRÌ PHÒNG
 
-    public void kiemTraVao(String maHopDong) {
+    public void kiemTraVao(String maHopDong, boolean daXacNhanSucKhoe) {
         PhienDangNhapService.macDinh().yeuCau(Quyen.QUAN_LY_LUU_TRU);
+        if (!daXacNhanSucKhoe)
+            throw new IllegalArgumentException(
+                    "Cần xác nhận đã kiểm tra tình trạng sức khỏe trước khi nhận phòng.");
         QuanLyGiaoDich.macDinh()
                 .thucThi(
                         ketNoi -> {
@@ -539,10 +551,28 @@ public final class LuuTruService {
                             if (phong == null)
                                 throw new IllegalArgumentException(
                                         "Hợp đồng không còn chờ nhận phòng.");
+                            var hopDong =
+                                    luuTruDAO
+                                            .timTheoMa(maHopDong)
+                                            .orElseThrow(
+                                                    () ->
+                                                            new IllegalArgumentException(
+                                                                    "Không tìm thấy hợp đồng lưu"
+                                                                            + " trú."));
+                            if (hopDong.getThuCung() == null)
+                                throw new IllegalArgumentException(
+                                        "Hợp đồng thiếu hồ sơ thú cưng.");
+                            tiemPhongService.kiemTraNhanHotel(hopDong.getThuCung().getMaThuCung());
                             if (luuTruDAO.danhDauPhongDangO(phong) != 1)
                                 throw new IllegalArgumentException("Phòng chưa sẵn sàng.");
-                            luuTruDAO.capNhatNhanPhong(maHopDong);
-                            NhatKyHeThongService.macDinh().ghiNhatKy("Nhận phòng", maHopDong);
+                            if (luuTruDAO.capNhatNhanPhong(maHopDong) != 1)
+                                throw new IllegalStateException(
+                                        "Hợp đồng vừa thay đổi, hãy tải lại.");
+                            NhatKyHeThongService.macDinh()
+                                    .ghiNhatKy(
+                                            "Nhận phòng",
+                                            maHopDong
+                                                    + " / đã xác nhận sức khỏe và hồ sơ tiếp nhận");
                             return null;
                         });
     }

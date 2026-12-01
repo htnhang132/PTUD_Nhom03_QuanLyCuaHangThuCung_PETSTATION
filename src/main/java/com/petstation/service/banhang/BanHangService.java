@@ -226,14 +226,16 @@ public final class BanHangService {
             GioHang banHang, String maKhachHang, boolean laDoiHang, long tong) {
         if (maKhachHang == null) return 0;
         if (laDoiHang) return DoiTraService.tinhDiemCong(banHang);
-        return tong / CaiDatService.macDinh().laySoTienChoMoiDiemTichLuy();
+        return HoaDon.tinhSoDiem(tong, CaiDatService.macDinh().laySoTienChoMoiDiemTichLuy());
     }
 
     private void ghiChiTietVaTruTon(GioHang banHang, String maHoaDon) {
         boolean banHangHoa =
                 banHang.getKieuNguon().isBlank()
                         || LoaiPhieuDoiTra.DOI_HANG.maDB().equals(banHang.getKieuNguon());
-        int vatPhanTram = Math.max(0, CaiDatService.macDinh().layVATPhanTram());
+        int vatPhanTram = CaiDatService.macDinh().layVATPhanTram();
+        if (vatPhanTram < 0 || vatPhanTram > 100)
+            throw new IllegalArgumentException("Thuế GTGT phải từ 0 đến 100%.");
         for (GioHang.DongHang dong : banHang.getCacDong()) {
             if (dong.getSoLuong() <= 0 || dong.getDonGia() < 0)
                 throw new IllegalArgumentException("Số lượng hoặc đơn giá không hợp lệ.");

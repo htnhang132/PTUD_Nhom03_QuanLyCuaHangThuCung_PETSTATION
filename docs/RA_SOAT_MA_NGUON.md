@@ -630,3 +630,28 @@ Thư mục `target` là đầu ra build và có thể bị `mvn clean` xóa. N�
 - KetNoiCSDL.mo() tạo kết nối bằng DriverManager.getConnection. Giữ thời gian chờ đăng nhập, xác minh phiên bản SQL/schema và cơ chế transaction hiện có. Các điểm sử dụng kết nối tiếp tục đóng bằng try-with-resources.
 - Maven verify thành công: 84 test đạt, 34 test SQL bỏ qua do chưa bật cấu hình tích hợp. Không dùng kết quả 118 test ở đợt trước để khẳng định đã kiểm chứng SQL cho thay đổi này. Log: `target/review-evidence/jdbc-direct-verify.log`.
 - JAR mới không chứa package com.zaxxer.hikari. Không sửa database hoặc hai file SQL. Việc mở kết nối mới có thể làm các luồng nhiều truy vấn chậm hơn; không còn giới hạn 10 kết nối đồng thời do pool cung cấp.
+
+## Khóa ghép chi tiết ngày 01/12/2026
+
+- Schema mới `20261201`: `chi_tiet_hoa_don` có PK `(ma_hoa_don, ma_hang_muc)`, `chi_tiet_phieu_spa` có PK `(ma_phieu, ma_goi)`, không còn cột identity ở hai bảng. Hạng mục tham chiếu danh mục chung `hang_muc_thanh_toan`; sản phẩm/gói Spa giữ mã nghiệp vụ hiện có, Hotel dùng `HOTEL-ROOM`. Có 39 bảng ứng dụng, không tính `sysdiagrams`.
+- `phan_bo_lo_hoa_don` mượn khóa dòng hóa đơn và mã lô; FK còn kiểm tra lô đúng sản phẩm. DAO bán hàng/đổi trả/thống kê, DTO, model và giao diện xóa Spa đã cập nhật. Thêm lại cùng gói tăng số lượng và giữ giá đã chốt; chọn/xóa bằng mã gói thay vì vị trí danh sách.
+- Verify trên `PetStationIntegrationTest_CompositeKeys`: **144 test đạt, 0 lỗi, 0 thất bại, 0 bỏ qua** (101 test thường, 43 test SQL). Đã kiểm tra PK/FK, từ chối hạng mục không tồn tại, dòng trùng, phân bổ sai sản phẩm và xóa dịch vụ sau khi danh sách đổi thứ tự. Log: `target/composite-final-verify.log`.
+- Cài mới và chạy lại thành công. Trên `PetStationIntegrationTest_CompositeMigration`, nâng cấp từ schema 20261124 có sao lưu/VERIFYONLY: giữ tổng dòng hóa đơn 10.120.000, số lượng 38; phân bổ lô 30 đơn vị, giá vốn 2.051.250; Spa gộp 14 dòng thành 13 dòng nhưng giữ 15 đơn vị và tổng 3.180.000. Chạy lại không đổi dữ liệu. Log: `target/composite-migration-upgrade.log`, `target/composite-migration-rerun.log`.
+- Đã cố ý tạo gói trùng khác giá trên database thử: migration từ chối, rollback về schema 20261124, giữ khóa cũ và không để lại bảng danh mục mới. Không tự sửa giá hoặc sinh mã gói giả để chuyển lịch sử thiếu nguồn.
+- Format các file Java thay đổi đạt. Check format toàn repo còn báo ba file trợ giúp có sẵn: `HuongDanBieuMau.java`, `HuongDanDanhMuc.java`, `SoTayTroGiup.java`; không sửa các file này trong đợt khóa ghép.
+- **Tại thời điểm kiểm thử khóa ghép, chưa nâng cấp PetStationDemo1**: kiểm tra chỉ đọc xác nhận vẫn ở schema 20261124. Bản code mới yêu cầu 20261201; đóng app và chạy quy trình nâng cấp giữ dữ liệu trong SETUP khi quyết định áp dụng. Không dùng `-Reset` cho database cửa hàng.
+
+## Sửa năm lỗi nghiệp vụ ngày 01/12/2026
+
+| Mục | Thay đổi đã thực hiện |
+| --- | --- |
+| Cài đặt | Tìm tab thực sự chứa trường nhập thay vì dùng chỉ số cố định. Lưu cấu hình không truy cập tab thứ ba; cảnh báo chọn đúng tab kể cả khi đổi thứ tự tab. |
+| Nhận phòng Hotel | Kiểm tra đủ 2 tháng tuổi, tối thiểu 2 mũi tiêm, mũi gần nhất cách ít nhất 14 ngày; từ chối ngày tiêm thiếu hoặc tương lai. Hai màn nhận phòng yêu cầu xác nhận đã kiểm tra sức khỏe. Service kiểm tra trước khi đổi trạng thái; lỗi giữ nguyên phòng, hợp đồng và cọc. Quyền Hotel không phụ thuộc quyền Spa. |
+| Định danh dòng hóa đơn | `equals()`/`hashCode()` dùng khóa hóa đơn và hạng mục, phân biệt sản phẩm, từng gói Spa và Hotel. Dòng chưa đủ khóa chỉ bằng chính nó. |
+| Validation | Chi tiết chứng từ yêu cầu số lượng > 0; kiểm tra VAT hữu hạn từ 0 đến 100%, cân nặng hữu hạn, giảm giá không vượt giá trị dòng/hóa đơn và phát hiện tràn số tiền. Số lượng đã đổi bằng 0 thuộc DTO thống kê riêng, không dùng model chi tiết chứng từ. |
+| Tích điểm | Công thức chung nhận tỷ lệ từ Cài đặt, không dùng cố định 10.000 đồng hoặc âm thầm quay về tỷ lệ đó khi đọc cấu hình lỗi. Các truy vấn xem/in hóa đơn và đổi trả đọc điểm đã lưu; thay đổi tỷ lệ không tính lại hóa đơn cũ, kể cả điểm bằng 0. |
+
+- Kiểm thử gồm hồi quy validator Swing, hồ sơ Hotel, định danh dòng dịch vụ, dữ liệu không hợp lệ và thanh toán/đọc lại điểm lịch sử trên SQL Server. Các tình huống SQL chạy trên `PetStationIntegrationTest_CompositeKeys`, rollback dữ liệu từng tình huống; không ghi vào database cửa hàng `PetStationDemo1`.
+- Maven verify và đóng gói thành công: **159 test đạt, 0 thất bại, 0 lỗi, 0 bỏ qua**, gồm 114 test thường và 45 test SQL. Log: `target/five-fixes-final-verify.log`; JAR: `target/petstation.jar`. Format toàn bộ file Java thay đổi và `git diff --check` đạt; ba lỗi format có sẵn của các file trợ giúp được ghi ở đợt khóa ghép phía trên vẫn nằm ngoài phạm vi sửa.
+- Chưa kiểm thử thao tác thủ công toàn ứng dụng hoặc thiết bị in/quét thật.
+- Cập nhật triển khai sau kiểm thử: người dùng đã chạy `scripts/setup-database.ps1` cho `PetStationDemo1`. Theo log được cung cấp, database đã sẵn sàng ở schema `20261201`, dữ liệu hiện có được giữ nguyên và không nạp đè dữ liệu mẫu. Log cục bộ: `target/database-setup/PetStationDemo1-20261201-210926-922.log`.

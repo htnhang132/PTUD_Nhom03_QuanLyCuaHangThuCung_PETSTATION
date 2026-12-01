@@ -2,6 +2,7 @@ package com.petstation.dao.banhang.impl;
 
 import com.petstation.dao.banhang.PhieuDoiTraDAO;
 import com.petstation.database.ThaoTacSQL;
+import com.petstation.dto.DongHoaDonDoiTra;
 import com.petstation.model.banhang.ChiTietDoiTra;
 import com.petstation.model.banhang.ChiTietHoaDon;
 import com.petstation.model.banhang.HoaDon;
@@ -46,9 +47,10 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
     public List<LoHang> laySoLuongLoConDuocDoi(String maHoaDon, String maSanPham) {
         List<Object[]> chuaDu =
                 ThaoTacSQL.truyVan(
-                        "SELECT c.ma_dong FROM chi_tiet_hoa_don c WHERE c.ma_hoa_don=? AND"
+                        "SELECT c.ma_hang_muc FROM chi_tiet_hoa_don c WHERE c.ma_hoa_don=? AND"
                             + " c.ma_san_pham=? AND c.so_luong<>COALESCE((SELECT SUM(a.so_luong)"
-                            + " FROM phan_bo_lo_hoa_don a WHERE a.ma_dong=c.ma_dong),0)",
+                            + " FROM phan_bo_lo_hoa_don a WHERE a.ma_hoa_don=c.ma_hoa_don AND"
+                            + " a.ma_hang_muc=c.ma_hang_muc),0)",
                         maHoaDon,
                         maSanPham);
         if (!chuaDu.isEmpty())
@@ -61,8 +63,8 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
                             + " WHERE c.ma_hoa_don=b.ma_hoa_don AND c.ma_san_pham=b.ma_san_pham AND"
                             + " c.ma_lo=a.ma_lo AND p.trang_thai IN ('CHO_XU_LY','HOAN_TAT')),0)"
                             + " FROM chi_tiet_hoa_don b JOIN phan_bo_lo_hoa_don a ON"
-                            + " a.ma_dong=b.ma_dong WHERE b.ma_hoa_don=? AND b.ma_san_pham=? ORDER"
-                            + " BY a.ma_lo",
+                            + " a.ma_hoa_don=b.ma_hoa_don AND a.ma_hang_muc=b.ma_hang_muc WHERE"
+                            + " b.ma_hoa_don=? AND b.ma_san_pham=? ORDER BY a.ma_lo",
                         maHoaDon,
                         maSanPham);
         List<LoHang> ketQua = new ArrayList<>();
@@ -105,11 +107,11 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
         List<Object[]> rows =
                 ThaoTacSQL.truyVan(
                         "SELECT TOP 60 h.ma_hoa_don AS ma_khoa, h.ma_hoa_don, COALESCE(k.ho_ten,"
-                                + " N'Khách lẻ'), h.thanh_toan_luc, h.tong_tien FROM hoa_don h LEFT"
-                                + " JOIN khach_hang k ON k.ma_khach_hang=h.ma_khach_hang WHERE"
-                                + " h.trang_thai='DA_THANH_TOAN' AND (h.ma_hoa_don LIKE ? OR"
-                                + " k.so_dien_thoai LIKE ? OR k.ho_ten LIKE ?) ORDER BY"
-                                + " h.thanh_toan_luc DESC, h.ma_hoa_don DESC",
+                            + " N'Khách lẻ'), h.thanh_toan_luc, h.tong_tien, h.diem_cong FROM"
+                            + " hoa_don h LEFT JOIN khach_hang k ON k.ma_khach_hang=h.ma_khach_hang"
+                            + " WHERE h.trang_thai='DA_THANH_TOAN' AND (h.ma_hoa_don LIKE ? OR"
+                            + " k.so_dien_thoai LIKE ? OR k.ho_ten LIKE ?) ORDER BY"
+                            + " h.thanh_toan_luc DESC, h.ma_hoa_don DESC",
                         mau,
                         mau,
                         mau);
@@ -122,9 +124,9 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
         List<Object[]> rows =
                 ThaoTacSQL.truyVan(
                         "SELECT TOP 40 h.ma_hoa_don AS ma_khoa, h.ma_hoa_don, COALESCE(k.ho_ten,"
-                            + " N'Khách lẻ'), h.thanh_toan_luc, h.tong_tien FROM hoa_don h LEFT"
-                            + " JOIN khach_hang k ON k.ma_khach_hang=h.ma_khach_hang WHERE"
-                            + " h.trang_thai='DA_THANH_TOAN' AND"
+                            + " N'Khách lẻ'), h.thanh_toan_luc, h.tong_tien, h.diem_cong FROM"
+                            + " hoa_don h LEFT JOIN khach_hang k ON k.ma_khach_hang=h.ma_khach_hang"
+                            + " WHERE h.trang_thai='DA_THANH_TOAN' AND"
                             + " h.thanh_toan_luc>=DATEADD(hour,-?,SYSDATETIME()) AND NOT EXISTS"
                             + " (SELECT 1 FROM phieu_doi_tra x WHERE"
                             + " x.ma_hoa_don_thay_the=h.ma_hoa_don AND x.trang_thai IN"
@@ -150,14 +152,14 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
             hd.setKhachHang(kh);
             hd.setTaoLuc(DuLieu.chuyenLocalDateTime(r[3]));
             long tongTien = r[4] != null ? ((Number) r[4]).longValue() : 0L;
-            hd.napSnapshot(0L, tongTien, 0L, 0);
+            hd.napSnapshot(0L, tongTien, 0L, r[5] != null ? ((Number) r[5]).intValue() : 0);
             ketQua.add(hd);
         }
         return ketQua;
     }
 
     @Override
-    public List<ChiTietDoiTra> layDongHoaDon(String maHoaDon) {
+    public List<DongHoaDonDoiTra> layDongHoaDon(String maHoaDon) {
         List<Object[]> rows =
                 ThaoTacSQL.truyVan(
                         "SELECT i.ma_san_pham, p.ten, p.nhom_hang, i.so_luong,COALESCE(d.da_doi,0),"
@@ -168,7 +170,7 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
                             + " c.ma_san_pham=i.ma_san_pham AND f.trang_thai IN"
                             + " ('CHO_XU_LY','HOAN_TAT') ) d WHERE i.ma_hoa_don=? ORDER BY p.ten",
                         maHoaDon);
-        List<ChiTietDoiTra> ketQua = new ArrayList<>();
+        List<DongHoaDonDoiTra> ketQua = new ArrayList<>();
         for (Object[] r : rows) {
             SanPham sp = new SanPham();
             sp.setMaSanPham(r[0] != null ? r[0].toString() : null);
@@ -178,10 +180,7 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
             ctHd.setSanPham(sp);
             ctHd.setSoLuong(r[3] != null ? ((Number) r[3]).intValue() : 0);
             ctHd.setDonGia(r[5] != null ? ((Number) r[5]).longValue() : 0L);
-            ChiTietDoiTra ctDt = new ChiTietDoiTra();
-            ctDt.setChiTietHoaDon(ctHd);
-            ctDt.setSoLuong(r[4] != null ? ((Number) r[4]).intValue() : 0);
-            ketQua.add(ctDt);
+            ketQua.add(new DongHoaDonDoiTra(ctHd, r[4] != null ? ((Number) r[4]).intValue() : 0));
         }
         return ketQua;
     }
@@ -221,7 +220,7 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
         List<Object[]> rows =
                 ThaoTacSQL.truyVan(
                         "SELECT"
-                            + " h.ma_hoa_don,h.tong_tien,h.tam_tinh,h.thanh_toan_luc,i.don_gia,i.so_luong,h.trang_thai,p.nhom_hang,COALESCE(k.ma_khach_hang,''),COALESCE(k.ho_ten,''),COALESCE(k.diem_tich_luy,0)"
+                            + " h.ma_hoa_don,h.tong_tien,h.tam_tinh,h.thanh_toan_luc,i.don_gia,i.so_luong,h.trang_thai,p.nhom_hang,COALESCE(k.ma_khach_hang,''),COALESCE(k.ho_ten,''),COALESCE(k.diem_tich_luy,0),h.diem_cong"
                             + " FROM chi_tiet_hoa_don i WITH(UPDLOCK,HOLDLOCK) JOIN hoa_don h"
                             + " WITH(UPDLOCK,HOLDLOCK) ON h.ma_hoa_don=i.ma_hoa_don JOIN san_pham p"
                             + " ON p.ma_san_pham=i.ma_san_pham LEFT JOIN khach_hang k ON"
@@ -239,7 +238,7 @@ public final class PhieuDoiTraDAOImpl implements PhieuDoiTraDAO {
         long tamTinh = r[2] != null ? ((Number) r[2]).longValue() : 0L;
         HoaDon hd = new HoaDon();
         hd.setMaHoaDon(r[0] != null ? r[0].toString() : null);
-        hd.napSnapshot(tamTinh, tongTien, 0L, 0);
+        hd.napSnapshot(tamTinh, tongTien, 0L, r[11] != null ? ((Number) r[11]).intValue() : 0);
         hd.setGiamGia(Math.max(0L, tamTinh - tongTien));
         hd.setThanhToanLuc(DuLieu.chuyenLocalDateTime(r[3]));
         hd.setTrangThai(r[6] != null ? r[6].toString() : null);

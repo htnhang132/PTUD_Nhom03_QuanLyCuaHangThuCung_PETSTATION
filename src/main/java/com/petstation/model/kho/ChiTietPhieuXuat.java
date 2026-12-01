@@ -51,7 +51,7 @@ public class ChiTietPhieuXuat implements Serializable {
     }
 
     public void setSoLuong(int soLuong) {
-        if (soLuong < 0) throw new IllegalArgumentException("Số lượng xuất kho không được âm.");
+        if (soLuong <= 0) throw new IllegalArgumentException("Số lượng xuất kho phải lớn hơn 0.");
         this.soLuong = soLuong;
     }
 

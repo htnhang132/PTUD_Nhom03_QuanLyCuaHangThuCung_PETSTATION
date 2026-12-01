@@ -219,12 +219,12 @@ public abstract class NghiepVuSpaPanel extends BangNghiepVuPanel {
                                             + "?")) {
                         return;
                     }
-                    int idxXoa = viTri;
+                    String maGoiXoa = ds.get(viTri).getMaGoi();
                     TacVuNen.chayCoPhien(
                             phien,
                             () -> true,
                             () -> {
-                                spaService.xoaDichVuSpa(maPhieu, idxXoa);
+                                spaService.xoaDichVuSpa(maPhieu, maGoiXoa);
                                 return null;
                             },
                             null,

@@ -103,7 +103,7 @@ public class PhieuTiepNhanSpa implements Serializable {
     }
 
     public void setSoLuong(int soLuong) {
-        if (soLuong < 0) throw new IllegalArgumentException("Số lượng dịch vụ không được âm.");
+        if (soLuong <= 0) throw new IllegalArgumentException("Số lượng dịch vụ phải lớn hơn 0.");
         this.soLuong = soLuong;
     }
 
@@ -112,8 +112,8 @@ public class PhieuTiepNhanSpa implements Serializable {
     }
 
     public void setCanNangThucTe(double canNangThucTe) {
-        if (canNangThucTe < 0)
-            throw new IllegalArgumentException("Cân nặng thực tế không được âm.");
+        if (!Double.isFinite(canNangThucTe) || canNangThucTe <= 0)
+            throw new IllegalArgumentException("Cân nặng thực tế phải là số hữu hạn lớn hơn 0.");
         this.canNangThucTe = canNangThucTe;
     }
 

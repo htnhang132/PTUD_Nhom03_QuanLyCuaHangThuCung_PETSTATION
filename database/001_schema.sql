@@ -30,7 +30,7 @@ BEGIN TRY
 
     IF EXISTS(SELECT 1 FROM sys.tables WHERE is_ms_shipped=0 AND name<>N'sysdiagrams')
     BEGIN
-        IF @phienBan IS NULL OR @phienBan NOT IN (N'20261106',N'20261124')
+        IF @phienBan IS NULL OR @phienBan NOT IN (N'20261106',N'20261124',N'20261201')
             THROW 51000,N'Database không thuộc phiên bản được hỗ trợ. Không thay đổi dữ liệu.',1;
         IF @phienBan=N'20261124' AND (COL_LENGTH('dbo.chi_tiet_hoa_don','ma_dong') IS NULL
             OR COL_LENGTH('dbo.phan_bo_lo_hoa_don','gia_von') IS NULL
@@ -39,7 +39,13 @@ BEGIN TRY
             OR OBJECT_ID(N'dbo.doi_chieu_du_lieu',N'U') IS NULL)
             THROW 51000,N'Phiên bản ghi nhận không khớp cấu trúc. Cần đối chiếu trước khi tiếp tục.',1;
 
-        IF @phienBan=N'20261106'
+        IF @phienBan=N'20261201' AND (COL_LENGTH('dbo.chi_tiet_hoa_don','ma_hang_muc') IS NULL
+            OR COL_LENGTH('dbo.chi_tiet_hoa_don','ma_dong') IS NOT NULL
+            OR COL_LENGTH('dbo.chi_tiet_phieu_spa','ma_chi_tiet') IS NOT NULL
+            OR OBJECT_ID(N'dbo.hang_muc_thanh_toan',N'U') IS NULL)
+            THROW 51000,N'Phiên bản khóa ghép không khớp cấu trúc. Không thay đổi dữ liệu.',1;
+
+        IF @phienBan IN (N'20261106',N'20261124')
         BEGIN
             -- Backup nằm trên máy SQL Server. Lỗi backup/VERIFYONLY sẽ dừng trước DDL.
             DECLARE @thuMuc nvarchar(4000)=CONVERT(nvarchar(4000),SERVERPROPERTY('InstanceDefaultBackupPath'));
@@ -906,7 +912,136 @@ UPDATE dbo.cai_dat SET gia_tri=''20261124'',ngay_cap_nhat=SYSDATETIME() WHERE ma
 ';
         PRINT N'Đã nâng cấp lên 20261124, giữ dữ liệu hiện có. Tiếp tục chạy 002_sample_data.sql.';
     END
-    ELSE PRINT N'Schema 20261124 đã sẵn sàng; không thay đổi dữ liệu.';
+    ELSE IF @phienBan=N'20261201' PRINT N'Schema 20261201 đã sẵn sàng; không thay đổi dữ liệu.';
+    IF @phienBan IS NULL OR @phienBan IN (N'20261106',N'20261124')
+    BEGIN
+EXEC sys.sp_executesql N'
+-- Khóa mượn cho dòng hóa đơn đa loại: hóa đơn + hạng mục trong danh mục chung.
+IF EXISTS(SELECT 1 FROM dbo.san_pham p JOIN dbo.goi_dich_vu_spa g ON g.ma_goi=p.ma_san_pham)
+ OR EXISTS(SELECT 1 FROM dbo.san_pham WHERE ma_san_pham=''HOTEL-ROOM'')
+ OR EXISTS(SELECT 1 FROM dbo.goi_dich_vu_spa WHERE ma_goi=''HOTEL-ROOM'')
+ THROW 51000,N''Mã sản phẩm/gói dịch vụ bị trùng không gian mã hạng mục.'',1;
+CREATE TABLE dbo.[hang_muc_thanh_toan] (
+ ma_hang_muc VARCHAR(30) NOT NULL,
+ ma_san_pham VARCHAR(30) NULL,
+ ma_goi VARCHAR(30) NULL,
+ loai VARCHAR(10) NOT NULL,
+ CONSTRAINT PK_hang_muc_thanh_toan PRIMARY KEY(ma_hang_muc),
+ CONSTRAINT UQ_hang_muc_san_pham UNIQUE(ma_hang_muc,ma_san_pham),
+ CONSTRAINT FK_hang_muc_san_pham FOREIGN KEY(ma_san_pham) REFERENCES dbo.san_pham(ma_san_pham),
+ CONSTRAINT FK_hang_muc_goi FOREIGN KEY(ma_goi) REFERENCES dbo.goi_dich_vu_spa(ma_goi),
+ CONSTRAINT CK_hang_muc_nguon CHECK(
+  (loai=''SAN_PHAM'' AND ma_san_pham IS NOT NULL AND ma_hang_muc=ma_san_pham AND ma_goi IS NULL)
+  OR (loai=''SPA'' AND ma_goi IS NOT NULL AND ma_hang_muc=ma_goi AND ma_san_pham IS NULL)
+  OR (loai=''HOTEL'' AND ma_hang_muc=''HOTEL-ROOM'' AND ma_san_pham IS NULL AND ma_goi IS NULL))
+);
+INSERT dbo.hang_muc_thanh_toan SELECT ma_san_pham,ma_san_pham,NULL,''SAN_PHAM'' FROM dbo.san_pham;
+INSERT dbo.hang_muc_thanh_toan SELECT ma_goi,NULL,ma_goi,''SPA'' FROM dbo.goi_dich_vu_spa;
+IF EXISTS(SELECT 1 FROM dbo.chi_tiet_hoa_don WHERE ma_san_pham IS NULL AND ma_dich_vu=''HOTEL-ROOM'')
+ INSERT dbo.hang_muc_thanh_toan VALUES(''HOTEL-ROOM'',NULL,NULL,''HOTEL'');
+
+IF EXISTS(SELECT 1 FROM dbo.chi_tiet_hoa_don c WHERE NOT EXISTS(
+ SELECT 1 FROM dbo.hang_muc_thanh_toan h
+ WHERE h.ma_hang_muc=COALESCE(c.ma_san_pham,NULLIF(c.ma_dich_vu,''''))))
+ THROW 51000,N''Dòng hóa đơn lịch sử thiếu mã sản phẩm/gói dịch vụ xác thực. Cần đối chiếu trước khi chuyển khóa.'',1;
+IF EXISTS(SELECT 1 FROM dbo.chi_tiet_phieu_spa WHERE ma_goi IS NULL)
+ THROW 51000,N''Chi tiết Spa lịch sử thiếu mã gói. Cần đối chiếu trước khi chuyển khóa.'',1;
+-- Không tự đổi đơn giá/tên/thuế lịch sử để gộp hai dòng khác nhau.
+IF EXISTS(SELECT 1 FROM dbo.chi_tiet_hoa_don
+ GROUP BY ma_hoa_don,COALESCE(ma_san_pham,NULLIF(ma_dich_vu,''''))
+ HAVING MIN(don_gia)<>MAX(don_gia) OR MIN(thue_gtgt)<>MAX(thue_gtgt)
+ OR COUNT(DISTINCT CONVERT(varbinary(360),COALESCE(ten_hang,N'''')))>1
+ OR SUM(CONVERT(bigint,so_luong))>2147483647)
+ THROW 51000,N''Dòng hóa đơn cùng hạng mục khác giá/tên/thuế hoặc vượt số lượng. Cần đối chiếu, không tự sửa lịch sử.'',1;
+IF EXISTS(SELECT 1 FROM dbo.chi_tiet_phieu_spa GROUP BY ma_phieu,ma_goi
+ HAVING MIN(don_gia)<>MAX(don_gia)
+ OR COUNT(DISTINCT CONVERT(varbinary(2000),ten_dich_vu))>1
+ OR SUM(CONVERT(bigint,so_luong))>2147483647)
+ THROW 51000,N''Gói Spa trùng nhưng khác giá/tên hoặc vượt số lượng. Cần đối chiếu trước khi chuyển khóa.'',1;
+
+SELECT ma_hoa_don,CONVERT(varchar(40),COALESCE(ma_san_pham,NULLIF(ma_dich_vu,''''))) ma_hang_muc,
+ MAX(ma_san_pham) ma_san_pham,MAX(ma_lo) ma_lo,CONVERT(int,SUM(CONVERT(bigint,so_luong))) so_luong,
+ MAX(don_gia) don_gia,SUM(giam_gia) giam_gia,MAX(thue_gtgt) thue_gtgt,
+ MAX(ma_dich_vu) ma_dich_vu,MAX(ten_hang) ten_hang
+INTO #dong_hoa_don_ghep FROM dbo.chi_tiet_hoa_don
+GROUP BY ma_hoa_don,COALESCE(ma_san_pham,NULLIF(ma_dich_vu,''''));
+SELECT c.ma_hoa_don,CONVERT(varchar(40),COALESCE(c.ma_san_pham,NULLIF(c.ma_dich_vu,''''))) ma_hang_muc,
+ a.ma_lo,a.so_luong,a.gia_von
+INTO #phan_bo_ghep FROM dbo.phan_bo_lo_hoa_don a JOIN dbo.chi_tiet_hoa_don c ON c.ma_dong=a.ma_dong;
+SELECT ma_phieu,ma_goi,MAX(ten_dich_vu) ten_dich_vu,MAX(don_gia) don_gia,
+ CONVERT(int,SUM(CONVERT(bigint,so_luong))) so_luong,CONVERT(bit,MAX(CONVERT(int,can_doi_chieu))) can_doi_chieu
+INTO #spa_ghep FROM dbo.chi_tiet_phieu_spa GROUP BY ma_phieu,ma_goi;
+ALTER TABLE dbo.doi_chieu_du_lieu ALTER COLUMN ma_ban_ghi VARCHAR(200) NOT NULL;
+UPDATE d SET ma_ban_ghi=c.ma_hoa_don+''|''+COALESCE(c.ma_san_pham,NULLIF(c.ma_dich_vu,''''))
+FROM dbo.doi_chieu_du_lieu d JOIN dbo.chi_tiet_hoa_don c ON CONVERT(varchar(80),c.ma_dong)=d.ma_ban_ghi
+WHERE d.loai=''PHAN_BO_LO'';
+DROP TABLE dbo.phan_bo_lo_hoa_don;
+DROP TABLE dbo.chi_tiet_hoa_don;
+DROP TABLE dbo.chi_tiet_phieu_spa;
+EXEC sys.sp_executesql N''
+CREATE TABLE dbo.[chi_tiet_hoa_don] (
+ ma_hoa_don VARCHAR(40) NOT NULL,
+ ma_hang_muc VARCHAR(30) NOT NULL,
+ ma_san_pham VARCHAR(30) NULL,
+ ma_lo VARCHAR(40) NULL,
+ so_luong INT NOT NULL,
+ don_gia DECIMAL(18,2) NOT NULL,
+ giam_gia DECIMAL(18,2) NOT NULL DEFAULT(0),
+ thue_gtgt DECIMAL(5,2) NOT NULL DEFAULT(0),
+ ma_dich_vu VARCHAR(40) NULL,
+ ten_hang NVARCHAR(180) NULL,
+ thanh_tien AS ((so_luong*don_gia)-giam_gia),
+ CONSTRAINT PK_chi_tiet_hoa_don PRIMARY KEY(ma_hoa_don,ma_hang_muc),
+ CONSTRAINT FK_dong_hoa_don_hoa_don FOREIGN KEY(ma_hoa_don) REFERENCES dbo.hoa_don(ma_hoa_don),
+ CONSTRAINT FK_dong_hoa_don_hang_muc FOREIGN KEY(ma_hang_muc) REFERENCES dbo.hang_muc_thanh_toan(ma_hang_muc),
+ CONSTRAINT FK_dong_hoa_don_san_pham FOREIGN KEY(ma_san_pham) REFERENCES dbo.san_pham(ma_san_pham),
+ CONSTRAINT FK_dong_hang_muc_san_pham FOREIGN KEY(ma_hang_muc,ma_san_pham)
+  REFERENCES dbo.hang_muc_thanh_toan(ma_hang_muc,ma_san_pham),
+ CONSTRAINT FK_chi_tiet_hoa_don_lo_hang FOREIGN KEY(ma_lo) REFERENCES dbo.lo_hang(ma_lo),
+ CONSTRAINT CK_dong_hoa_don_nguon CHECK(
+  (ma_san_pham IS NOT NULL AND ma_hang_muc=ma_san_pham)
+  OR (ma_san_pham IS NULL AND ma_dich_vu IS NOT NULL AND ma_hang_muc=ma_dich_vu)),
+ CONSTRAINT CK_chi_tiet_hoa_don_1 CHECK(giam_gia>=0),
+ CONSTRAINT CK_chi_tiet_hoa_don_2 CHECK(so_luong>0),
+ CONSTRAINT CK_chi_tiet_hoa_don_gia CHECK(don_gia>=0)
+);
+CREATE UNIQUE INDEX UX_lo_hang_san_pham_ma ON dbo.lo_hang(ma_san_pham,ma_lo);
+CREATE TABLE dbo.[phan_bo_lo_hoa_don] (
+ ma_hoa_don VARCHAR(40) NOT NULL,
+ ma_hang_muc VARCHAR(30) NOT NULL,
+ ma_lo VARCHAR(40) NOT NULL,
+ so_luong INT NOT NULL CHECK(so_luong>0),
+ gia_von DECIMAL(18,2) NOT NULL DEFAULT(0) CHECK(gia_von>=0),
+ CONSTRAINT PK_phan_bo_lo_hoa_don PRIMARY KEY(ma_hoa_don,ma_hang_muc,ma_lo),
+ CONSTRAINT FK_phan_bo_dong FOREIGN KEY(ma_hoa_don,ma_hang_muc)
+  REFERENCES dbo.chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc),
+ CONSTRAINT FK_phan_bo_lo FOREIGN KEY(ma_hang_muc,ma_lo) REFERENCES dbo.lo_hang(ma_san_pham,ma_lo)
+);
+CREATE INDEX IX_phan_bo_lo ON dbo.phan_bo_lo_hoa_don(ma_lo) INCLUDE(so_luong);
+CREATE TABLE dbo.[chi_tiet_phieu_spa] (
+ ma_phieu VARCHAR(30) NOT NULL,
+ ma_goi VARCHAR(30) NOT NULL,
+ ten_dich_vu NVARCHAR(1000) NOT NULL,
+ don_gia DECIMAL(18,2) NOT NULL CHECK(don_gia>=0),
+ so_luong INT NOT NULL CHECK(so_luong>0),
+ can_doi_chieu BIT NOT NULL DEFAULT(0),
+ CONSTRAINT PK_chi_tiet_phieu_spa PRIMARY KEY(ma_phieu,ma_goi),
+ CONSTRAINT FK_chi_tiet_spa_phieu FOREIGN KEY(ma_phieu) REFERENCES dbo.phieu_tiep_nhan_spa(ma_phieu),
+ CONSTRAINT FK_chi_tiet_spa_goi FOREIGN KEY(ma_goi) REFERENCES dbo.goi_dich_vu_spa(ma_goi)
+);
+'';
+EXEC sys.sp_executesql N''
+INSERT dbo.chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,ma_lo,so_luong,don_gia,giam_gia,thue_gtgt,ma_dich_vu,ten_hang)
+ SELECT ma_hoa_don,ma_hang_muc,ma_san_pham,ma_lo,so_luong,don_gia,giam_gia,thue_gtgt,ma_dich_vu,ten_hang FROM #dong_hoa_don_ghep;
+INSERT dbo.phan_bo_lo_hoa_don SELECT ma_hoa_don,ma_hang_muc,ma_lo,so_luong,gia_von FROM #phan_bo_ghep;
+INSERT dbo.chi_tiet_phieu_spa SELECT ma_phieu,ma_goi,ten_dich_vu,don_gia,so_luong,can_doi_chieu FROM #spa_ghep;
+ALTER TABLE dbo.chi_tiet_doi_tra ADD CONSTRAINT FK_doi_tra_dong_hoa_don
+ FOREIGN KEY(ma_hoa_don,ma_san_pham) REFERENCES dbo.chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc);
+UPDATE dbo.cai_dat SET gia_tri=''''20261201'''',ngay_cap_nhat=SYSDATETIME() WHERE ma_cai_dat=''''PHIEN_BAN_CSDL'''';
+'';
+';
+        PRINT N'Đã chuyển sang khóa ghép 20261201, giữ giá và số lượng lịch sử.';
+    END;
     COMMIT TRANSACTION;
     EXEC sys.sp_releaseapplock @Resource=N'PetStation.SchemaSetup',@LockOwner='Session';
 END TRY

@@ -44,6 +44,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 // Màn hình: Cài đặt cửa hàng & tham số (Mã: CAI_DAT)
@@ -693,46 +694,39 @@ public final class CaiDatPanel extends CoSoPanel {
     private boolean kiemTraHopLeTruocKhiLuu() {
         JTextField tenCuaHang = cacDauVao.get("TEN_CUA_HANG");
         if (tenCuaHang != null && tenCuaHang.getText().trim().isEmpty()) {
-            baoLoiTruong(0, tenCuaHang, "Vui lòng nhập Tên cửa hàng (Tab Cửa hàng & Hóa đơn).");
+            baoLoiTruong(timTabCuaTruong(tenCuaHang), tenCuaHang, "Vui lòng nhập Tên cửa hàng.");
             return false;
         }
-        return kiemTraSoTrongTab("THUE_VAT_PHAN_TRAM", "Thuế VAT (%)", 0, 0, 100)
+        return kiemTraSoTrongTab("THUE_VAT_PHAN_TRAM", "Thuế VAT (%)", 0, 100)
                 && kiemTraSoTrongTab(
-                        "NGUONG_TON_KHO_THAP", "Ngưỡng tồn thấp cảnh báo", 1, 0, Long.MAX_VALUE)
+                        "NGUONG_TON_KHO_THAP", "Ngưỡng tồn thấp cảnh báo", 0, Long.MAX_VALUE)
                 && kiemTraSoTrongTab(
                         "SO_NGAY_CANH_BAO_HET_HAN",
                         "Cảnh báo trước hạn dùng (ngày)",
-                        1,
                         0,
                         Long.MAX_VALUE)
                 && kiemTraSoTrongTab(
-                        "SO_NGAY_TON_DONG", "Ngưỡng hàng tồn đọng (ngày)", 1, 0, Long.MAX_VALUE)
+                        "SO_NGAY_TON_DONG", "Ngưỡng hàng tồn đọng (ngày)", 0, Long.MAX_VALUE)
                 && kiemTraSoTrongTab(
                         "HAN_MUC_XUAT_HUY_CAN_DUYET",
                         "Hạn mức xuất hủy cần duyệt",
-                        1,
                         0,
                         Long.MAX_VALUE)
-                && kiemTraSoTrongTab("SO_GIO_TOI_DA_MOI_TUAN", "Số giờ tối đa mỗi tuần", 2, 1, 168)
+                && kiemTraSoTrongTab("SO_GIO_TOI_DA_MOI_TUAN", "Số giờ tối đa mỗi tuần", 1, 168)
                 && kiemTraSoTrongTab(
                         "SO_GIO_BAO_TRUOC_DOI_CA",
                         "Thời gian báo trước đổi ca (giờ)",
-                        2,
                         0,
                         Long.MAX_VALUE)
-                && kiemTraSoTrongTab("PHI_TRA_PHONG_TRE", "Phí trả phòng trễ", 2, 0, Long.MAX_VALUE)
+                && kiemTraSoTrongTab("PHI_TRA_PHONG_TRE", "Phí trả phòng trễ", 0, Long.MAX_VALUE)
                 && kiemTraSoTrongTab(
-                        "SO_NGAY_DOI_TRA",
-                        "Thời hạn đổi trả phụ kiện (ngày)",
-                        2,
-                        0,
-                        Long.MAX_VALUE);
+                        "SO_NGAY_DOI_TRA", "Thời hạn đổi trả phụ kiện (ngày)", 0, Long.MAX_VALUE);
     }
 
-    private boolean kiemTraSoTrongTab(
-            String khoa, String nhanTruong, int chiSoTab, long min, long max) {
+    private boolean kiemTraSoTrongTab(String khoa, String nhanTruong, long min, long max) {
         JTextField truong = cacDauVao.get(khoa);
         if (truong == null) return true;
+        int chiSoTab = timTabCuaTruong(truong);
         String tenTab = tabCaiDat.getTitleAt(chiSoTab);
         try {
             long giaTri = Long.parseLong(chuanHoaChuoiSo(truong.getText().trim()));
@@ -756,6 +750,13 @@ public final class CaiDatPanel extends CoSoPanel {
                             + ").");
             return false;
         }
+    }
+
+    private int timTabCuaTruong(Component truong) {
+        for (int i = 0; i < tabCaiDat.getTabCount(); i++) {
+            if (SwingUtilities.isDescendingFrom(truong, tabCaiDat.getComponentAt(i))) return i;
+        }
+        throw new IllegalStateException("Trường cấu hình không thuộc tab nào.");
     }
 
     private void baoLoiTruong(int chiSoTab, JTextField truong, String thongBao) {

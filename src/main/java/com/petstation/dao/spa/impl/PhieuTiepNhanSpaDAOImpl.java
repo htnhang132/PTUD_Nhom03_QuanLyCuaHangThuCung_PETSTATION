@@ -224,6 +224,19 @@ public final class PhieuTiepNhanSpaDAOImpl implements PhieuTiepNhanSpaDAO {
 
     @Override
     public int capNhatThemDichVuSpa(String maPhieu, String maGoi, String moTa, long donGia) {
+        if (laySo(
+                        "SELECT COUNT(*) FROM chi_tiet_phieu_spa WHERE ma_phieu=? AND"
+                                + " can_doi_chieu=1",
+                        maPhieu)
+                > 0)
+            throw new IllegalStateException("Phiếu lịch sử cần đối chiếu trước khi sửa dịch vụ.");
+        int daCo =
+                capNhat(
+                        "UPDATE chi_tiet_phieu_spa WITH(UPDLOCK,HOLDLOCK) SET so_luong=so_luong+1"
+                                + " WHERE ma_phieu=? AND ma_goi=?",
+                        maPhieu,
+                        maGoi);
+        if (daCo > 0) return daCo;
         return ThaoTacSQL.capNhat(
                 "INSERT chi_tiet_phieu_spa(ma_phieu,ma_goi,ten_dich_vu,don_gia,so_luong)"
                         + " VALUES(?,?,?,?,1)",
@@ -234,7 +247,7 @@ public final class PhieuTiepNhanSpaDAOImpl implements PhieuTiepNhanSpaDAO {
     }
 
     @Override
-    public int xoaDongDichVu(String maPhieu, int viTri) {
+    public int xoaDongDichVu(String maPhieu, String maGoi) {
         if (laySo(
                         "SELECT COUNT(*) FROM chi_tiet_phieu_spa WHERE ma_phieu=?"
                                 + " AND can_doi_chieu=1",
@@ -244,11 +257,7 @@ public final class PhieuTiepNhanSpaDAOImpl implements PhieuTiepNhanSpaDAO {
                     "Phiếu lịch sử cần đối chiếu chi tiết trước khi sửa dịch vụ.");
         }
         return capNhat(
-                "DELETE FROM chi_tiet_phieu_spa WHERE ma_chi_tiet=(SELECT ma_chi_tiet"
-                        + " FROM chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_chi_tiet"
-                        + " OFFSET ? ROWS FETCH NEXT 1 ROWS ONLY)",
-                maPhieu,
-                viTri);
+                "DELETE FROM chi_tiet_phieu_spa WHERE ma_phieu=? AND ma_goi=?", maPhieu, maGoi);
     }
 
     @Override
@@ -258,9 +267,9 @@ public final class PhieuTiepNhanSpaDAOImpl implements PhieuTiepNhanSpaDAO {
                         + " SUM(don_gia*so_luong) FROM chi_tiet_phieu_spa WHERE ma_phieu=?),0),"
                         + " don_gia=COALESCE((SELECT SUM(don_gia*so_luong) FROM chi_tiet_phieu_spa"
                         + " WHERE ma_phieu=?),0),so_luong=1,ma_goi=(SELECT TOP 1 ma_goi FROM"
-                        + " chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_chi_tiet),"
+                        + " chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_goi),"
                         + " mo_ta_dich_vu=(SELECT STRING_AGG(ten_dich_vu,N'; ') WITHIN GROUP"
-                        + " (ORDER BY ma_chi_tiet) FROM chi_tiet_phieu_spa WHERE ma_phieu=?)"
+                        + " (ORDER BY ma_goi) FROM chi_tiet_phieu_spa WHERE ma_phieu=?)"
                         + " WHERE ma_phieu=?",
                 maPhieu,
                 maPhieu,
@@ -309,9 +318,9 @@ public final class PhieuTiepNhanSpaDAOImpl implements PhieuTiepNhanSpaDAO {
     @Override
     public List<SpaDTO.DongChiTietSpa> layPhieuSpaChiTiet(String maPhieu) {
         return truyVanDanhSach(
-                "SELECT ten_dich_vu,don_gia,so_luong,don_gia*so_luong"
-                        + " FROM chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_chi_tiet",
-                r -> chuyenDongChiTiet(r[0], r[1], r[2], r[3]),
+                "SELECT ma_goi,ten_dich_vu,don_gia,so_luong,don_gia*so_luong"
+                        + " FROM chi_tiet_phieu_spa WHERE ma_phieu=? ORDER BY ma_goi",
+                r -> chuyenDongChiTiet(r[0], r[1], r[2], r[3], r[4]),
                 maPhieu);
     }
 
@@ -446,8 +455,9 @@ WHERE 1 = 1
     }
 
     private static SpaDTO.DongChiTietSpa chuyenDongChiTiet(
-            Object ten, Object gia, Object sl, Object thanhTien) {
+            Object maGoi, Object ten, Object gia, Object sl, Object thanhTien) {
         return new SpaDTO.DongChiTietSpa(
+                DuLieu.chuyenThanhChuoi(maGoi),
                 DuLieu.chuyenThanhChuoi(ten),
                 gia instanceof Number n ? n.longValue() : 0L,
                 sl instanceof Number n ? n.intValue() : 0,

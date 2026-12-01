@@ -12,6 +12,7 @@ import com.petstation.dao.kho.SanPhamDAO;
 import com.petstation.dto.ChiTietXemTruocPhieuDoi;
 import com.petstation.dto.DieuKienDoiHoaDon;
 import com.petstation.dto.DonDoiTreo;
+import com.petstation.dto.DongHoaDonDoiTra;
 import com.petstation.dto.GioHang;
 import com.petstation.dto.PhienDangNhap;
 import com.petstation.model.banhang.ChiTietDoiTra;
@@ -446,15 +447,12 @@ class BanHangKhoServiceTest {
                     }
 
                     @Override
-                    public List<ChiTietDoiTra> layDongHoaDon(String maHoaDon) {
+                    public List<DongHoaDonDoiTra> layDongHoaDon(String maHoaDon) {
                         ChiTietHoaDon ctHd = new ChiTietHoaDon();
                         ctHd.setSanPham(pk);
                         ctHd.setSoLuong(2);
                         ctHd.setDonGia(120_000L);
-                        ChiTietDoiTra ctDt = new ChiTietDoiTra();
-                        ctDt.setChiTietHoaDon(ctHd);
-                        ctDt.setSoLuong(1);
-                        return List.of(ctDt);
+                        return List.of(new DongHoaDonDoiTra(ctHd, 1));
                     }
 
                     @Override
@@ -936,18 +934,18 @@ class BanHangKhoServiceTest {
                     }
 
                     @Override
-                    public List<ChiTietDoiTra> layDongHoaDon(String maHoaDon) {
+                    public List<DongHoaDonDoiTra> layDongHoaDon(String maHoaDon) {
                         if ("HD0101".equals(maHoaDon)) {
                             ChiTietHoaDon ct = new ChiTietHoaDon();
                             ct.setSanPham(phuKien);
                             ct.setSoLuong(2);
-                            return List.of(new ChiTietDoiTra(null, ct, null, 0, 0L));
+                            return List.of(new DongHoaDonDoiTra(ct, 0));
                         }
                         if ("HD0103".equals(maHoaDon)) {
                             ChiTietHoaDon ct = new ChiTietHoaDon();
                             ct.setSanPham(thucAn);
                             ct.setSoLuong(2);
-                            return List.of(new ChiTietDoiTra(null, ct, null, 0, 0L));
+                            return List.of(new DongHoaDonDoiTra(ct, 0));
                         }
                         return List.of();
                     }

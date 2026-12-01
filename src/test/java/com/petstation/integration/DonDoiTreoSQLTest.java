@@ -92,10 +92,16 @@ class DonDoiTreoSQLTest {
                                 soHoaDon,
                                 maNhanVien);
                         capNhat(
+                                "INSERT hang_muc_thanh_toan(ma_hang_muc,ma_san_pham,loai)"
+                                        + " VALUES(?,?,'SAN_PHAM')",
+                                maHang,
+                                maHang);
+                        capNhat(
                                 "INSERT INTO"
-                                    + " chi_tiet_hoa_don(ma_hoa_don,ma_san_pham,so_luong,don_gia)"
-                                    + " VALUES(?,?,2,100000)",
+                                    + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,so_luong,don_gia)"
+                                    + " VALUES(?,?,?,2,100000)",
                                 soHoaDon,
+                                maHang,
                                 maHang);
                         dong = soHoaDon + ":" + maHang;
                         viec.run();

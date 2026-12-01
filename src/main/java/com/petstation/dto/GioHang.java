@@ -249,7 +249,9 @@ public final class GioHang {
             this.khachHang = khachHang;
             this.voucher = voucher;
             this.thuNgan = thuNgan;
-            this.vatPhanTram = Math.max(0, vatPhanTram);
+            if (vatPhanTram < 0 || vatPhanTram > 100)
+                throw new IllegalArgumentException("Thuế GTGT phải từ 0 đến 100%.");
+            this.vatPhanTram = vatPhanTram;
         }
 
         public String getSoHoaDon() {
@@ -702,6 +704,9 @@ public final class GioHang {
     }
 
     public static long tinhThueBaoGom(long tongSauGiam, int vatPhanTram) {
+        if (tongSauGiam < 0 || vatPhanTram < 0 || vatPhanTram > 100)
+            throw new IllegalArgumentException(
+                    "Số tiền không được âm; thuế GTGT phải từ 0 đến 100%.");
         if (tongSauGiam <= 0 || vatPhanTram <= 0) return 0L;
         return BigDecimal.valueOf(tongSauGiam)
                 .multiply(BigDecimal.valueOf(vatPhanTram))

@@ -5,6 +5,7 @@ import com.petstation.dao.banhang.impl.PhieuDoiTraDAOImpl;
 import com.petstation.database.QuanLyGiaoDich;
 import com.petstation.dto.ChiTietXemTruocPhieuDoi;
 import com.petstation.dto.DieuKienDoiHoaDon;
+import com.petstation.dto.DongHoaDonDoiTra;
 import com.petstation.dto.GioHang;
 import com.petstation.model.banhang.ChiTietDoiTra;
 import com.petstation.model.banhang.ChiTietHoaDon;
@@ -152,11 +153,11 @@ public final class DoiTraService {
                     false, "Hóa đơn đã quá hạn đổi " + (soNgay * 24) + " giờ.", soNgay, 0L);
         }
         long conDoi = 0L;
-        for (ChiTietDoiTra ctDt : doiTraDAO.layDongHoaDon(maHoaDon)) {
+        for (DongHoaDonDoiTra ctDt : doiTraDAO.layDongHoaDon(maHoaDon)) {
             ChiTietHoaDon ctHd = ctDt.getChiTietHoaDon();
             if (ctHd == null || ctHd.getSanPham() == null) continue;
             if (!"Phụ kiện".equals(ctHd.getSanPham().getNhomHang())) continue;
-            conDoi += Math.max(0, ctHd.getSoLuong() - ctDt.getSoLuong());
+            conDoi += Math.max(0, ctHd.getSoLuong() - ctDt.getSoLuongDaDoi());
         }
         if (conDoi <= 0L) {
             return new DieuKienDoiHoaDon(
@@ -216,7 +217,7 @@ public final class DoiTraService {
                                 sp != null ? sp.getTenSanPham() : null,
                                 sp != null ? sp.getNhomHang() : null,
                                 ctHd != null ? ctHd.getSoLuong() : 0,
-                                ctDt.getSoLuong(),
+                                ctDt.getSoLuongDaDoi(),
                                 ctHd != null ? ctHd.getDonGia() : 0L
                             };
                         })
@@ -341,14 +342,8 @@ public final class DoiTraService {
         if (tienThucTra < 0) {
             throw new IllegalArgumentException("Tiền chênh lệch không được âm.");
         }
-        long tyLe = 10_000L;
-        try {
-            tyLe = Math.max(1L, CaiDatService.macDinh().laySoTienChoMoiDiemTichLuy());
-        } catch (RuntimeException ex) {
-            LOG.warn(
-                    "Không đọc được cấu hình quy đổi điểm khi đổi trả, dùng mặc định 10.000₫.", ex);
-        }
-        return tienThucTra / tyLe;
+        long tyLe = CaiDatService.macDinh().laySoTienChoMoiDiemTichLuy();
+        return HoaDon.tinhSoDiem(tienThucTra, tyLe);
     }
 
     static long tinhDiemCong(GioHang gio) {

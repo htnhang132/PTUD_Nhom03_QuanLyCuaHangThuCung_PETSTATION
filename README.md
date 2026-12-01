@@ -49,4 +49,4 @@ Mật khẩu mẫu: **`PetStation@123`**; phải đổi khi đăng nhập lần 
 - [Nguồn sản phẩm và ảnh](docs/NGUON_SAN_PHAM.md)
 - [Ví dụ bảo mật SQL để tham khảo](docs/SQL_SECURITY_EXAMPLES.md)
 
-Cài mới hoặc cập nhật database chỉ cần `scripts/setup-database.ps1`, hoặc chạy thủ công lần lượt `database/001_schema.sql` rồi `database/002_sample_data.sql`. `001` tạo mới/nâng cấp schema; `002` nạp mẫu nếu trống và giữ nguyên dữ liệu nếu đã có. Schema hiện tại: **20261124**. Xem [hướng dẫn](SETUP.md) và [kết quả kiểm chứng](docs/RA_SOAT_MA_NGUON.md#ket-qua-trien-khai).
+Cài mới hoặc cập nhật database chỉ cần `scripts/setup-database.ps1`, hoặc chạy thủ công lần lượt `database/001_schema.sql` rồi `database/002_sample_data.sql`. `001` tạo mới/nâng cấp schema; `002` nạp mẫu nếu trống và giữ nguyên dữ liệu nếu đã có. Schema hiện tại: **20261201**. Xem [hướng dẫn](SETUP.md) và [kết quả kiểm chứng](docs/RA_SOAT_MA_NGUON.md#ket-qua-trien-khai).

@@ -55,7 +55,7 @@ public interface PhieuTiepNhanSpaDAO {
 
     int capNhatThemDichVuSpa(String maPhieu, String maGoi, String moTa, long donGia);
 
-    int xoaDongDichVu(String maPhieu, int viTri);
+    int xoaDongDichVu(String maPhieu, String maGoi);
 
     void capNhatGhiChuLichHen(String maLichHen, String ghiChu);
 

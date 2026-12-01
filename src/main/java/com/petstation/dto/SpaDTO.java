@@ -10,16 +10,27 @@ public final class SpaDTO {
     private SpaDTO() {}
 
     public static final class DongChiTietSpa {
+        private final String maGoi;
         private final String tenDichVu;
         private final long donGia;
         private final int soLuong;
         private final long thanhTien;
 
         public DongChiTietSpa(String tenDichVu, long donGia, int soLuong, long thanhTien) {
+            this(null, tenDichVu, donGia, soLuong, thanhTien);
+        }
+
+        public DongChiTietSpa(
+                String maGoi, String tenDichVu, long donGia, int soLuong, long thanhTien) {
+            this.maGoi = maGoi;
             this.tenDichVu = tenDichVu;
             this.donGia = donGia;
             this.soLuong = soLuong;
             this.thanhTien = thanhTien;
+        }
+
+        public String getMaGoi() {
+            return maGoi;
         }
 
         public String getTenDichVu() {

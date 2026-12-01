@@ -56,6 +56,15 @@ public class ChiTietHoaDon implements Serializable {
         return this.hoaDon;
     }
 
+    /** Phần khóa mượn từ danh mục hạng mục, không sinh mã riêng cho dòng hóa đơn. */
+    public String getMaHangMuc() {
+        if (sanPham != null) return sanPham.getMaSanPham();
+        if (phieuSpa != null && phieuSpa.getGoiDichVu() != null)
+            return phieuSpa.getGoiDichVu().getMaGoi();
+        if (hopDongLuuTru != null) return "HOTEL-ROOM";
+        return null;
+    }
+
     public void setHoaDon(HoaDon hoaDon) {
         this.hoaDon = hoaDon;
     }
@@ -105,8 +114,7 @@ public class ChiTietHoaDon implements Serializable {
     }
 
     public void setSoLuong(int soLuong) {
-        if (soLuong < 0)
-            throw new IllegalArgumentException("Số lượng chi tiết hóa đơn không được âm.");
+        kiemTraTienDong(soLuong, donGia, giamGia);
         this.soLuong = soLuong;
     }
 
@@ -116,6 +124,7 @@ public class ChiTietHoaDon implements Serializable {
 
     public void setDonGia(long donGia) {
         if (donGia < 0) throw new IllegalArgumentException("Đơn giá không được âm.");
+        kiemTraTienDong(soLuong, donGia, giamGia);
         this.donGia = donGia;
     }
 
@@ -125,6 +134,7 @@ public class ChiTietHoaDon implements Serializable {
 
     public void setGiamGia(long giamGia) {
         if (giamGia < 0) throw new IllegalArgumentException("Giảm giá dòng hàng không được âm.");
+        kiemTraTienDong(soLuong, donGia, giamGia);
         this.giamGia = giamGia;
     }
 
@@ -133,12 +143,13 @@ public class ChiTietHoaDon implements Serializable {
     }
 
     public void setThueGtgt(double thueGtgt) {
-        if (thueGtgt < 0) throw new IllegalArgumentException("Thuế GTGT không được âm.");
+        if (!Double.isFinite(thueGtgt) || thueGtgt < 0 || thueGtgt > 100)
+            throw new IllegalArgumentException("Thuế GTGT phải là số hữu hạn từ 0 đến 100%.");
         this.thueGtgt = thueGtgt;
     }
 
     public long tinhThanhTienTruocGiam() {
-        return (long) Math.max(0, soLuong) * Math.max(0L, donGia);
+        return Math.multiplyExact((long) soLuong, donGia);
     }
 
     public long tinhTienThueGtgt() {
@@ -154,7 +165,18 @@ public class ChiTietHoaDon implements Serializable {
     }
 
     public long tinhThanhTien() {
-        return Math.max(0L, tinhThanhTienTruocGiam() - giamGia);
+        return tinhThanhTienTruocGiam() - giamGia;
+    }
+
+    private static void kiemTraTienDong(int soLuong, long donGia, long giamGia) {
+        if (soLuong <= 0)
+            throw new IllegalArgumentException("Số lượng chi tiết hóa đơn phải lớn hơn 0.");
+        try {
+            if (giamGia > Math.multiplyExact((long) soLuong, donGia))
+                throw new IllegalArgumentException("Giảm giá không được vượt giá trị dòng hàng.");
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException("Giá trị dòng hàng vượt giới hạn số tiền.", e);
+        }
     }
 
     @Override
@@ -162,13 +184,19 @@ public class ChiTietHoaDon implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         ChiTietHoaDon that = (ChiTietHoaDon) o;
-        return Objects.equals(this.hoaDon, that.hoaDon)
-                && Objects.equals(this.sanPham, that.sanPham);
+        return hoaDon != null
+                && hoaDon.getMaHoaDon() != null
+                && getMaHangMuc() != null
+                && that.hoaDon != null
+                && Objects.equals(hoaDon.getMaHoaDon(), that.hoaDon.getMaHoaDon())
+                && Objects.equals(getMaHangMuc(), that.getMaHangMuc());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(hoaDon, sanPham);
+        if (hoaDon == null || hoaDon.getMaHoaDon() == null || getMaHangMuc() == null)
+            return System.identityHashCode(this);
+        return Objects.hash(hoaDon.getMaHoaDon(), getMaHangMuc());
     }
 
     @Override

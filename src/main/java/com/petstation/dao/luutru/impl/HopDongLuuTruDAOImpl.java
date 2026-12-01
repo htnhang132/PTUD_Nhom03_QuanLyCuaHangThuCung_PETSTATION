@@ -61,7 +61,9 @@ public final class HopDongLuuTruDAOImpl implements HopDongLuuTruDAO {
     @Override
     public int capNhatNhanPhong(String maHopDong) {
         return ThaoTacSQL.capNhat(
-                "UPDATE hop_dong_luu_tru SET trang_thai='DANG_O' WHERE ma_hop_dong=?", maHopDong);
+                "UPDATE hop_dong_luu_tru SET trang_thai='DANG_O' WHERE ma_hop_dong=? AND"
+                        + " trang_thai='DA_DAT'",
+                maHopDong);
     }
 
     @Override

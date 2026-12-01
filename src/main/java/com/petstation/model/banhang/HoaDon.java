@@ -33,6 +33,7 @@ public class HoaDon implements Serializable {
     private long tongTien;
     private long tienThoi;
     private int diemCong;
+    private boolean daNapSnapshot;
 
     public HoaDon() {
         this.trangThai = TrangThaiHoaDon.DA_THANH_TOAN.maDB();
@@ -240,7 +241,7 @@ public class HoaDon implements Serializable {
             long tong = 0L;
             for (ChiTietHoaDon ct : danhSachChiTiet) {
                 if (ct != null) {
-                    tong += ct.tinhThanhTien();
+                    tong = Math.addExact(tong, ct.tinhThanhTien());
                 }
             }
             return tong;
@@ -250,7 +251,10 @@ public class HoaDon implements Serializable {
 
     public long tinhTongTien() {
         if (danhSachChiTiet != null && !danhSachChiTiet.isEmpty()) {
-            return Math.max(0L, tinhTamTinh() - giamGia);
+            long tamTinhHienTai = tinhTamTinh();
+            if (giamGia > tamTinhHienTai)
+                throw new IllegalArgumentException("Giảm giá hóa đơn không được vượt tạm tính.");
+            return tamTinhHienTai - giamGia;
         }
         if (this.tongTien > 0 || this.tamTinh == 0) {
             return Math.max(0L, this.tongTien);
@@ -258,15 +262,16 @@ public class HoaDon implements Serializable {
         return Math.max(0L, this.tamTinh - this.giamGia);
     }
 
-    public int tinhDiemCong() {
-        if (khachHang == null) {
-            return 0;
-        }
-        long thanhToan = tinhTongTien();
-        if (thanhToan > 0) {
-            return (int) (thanhToan / 10_000L);
-        }
-        return Math.max(0, this.diemCong);
+    public int tinhDiemCong(long soTienMoiDiem) {
+        if (daNapSnapshot) return diemCong;
+        return khachHang == null ? 0 : tinhSoDiem(tinhTongTien(), soTienMoiDiem);
+    }
+
+    public static int tinhSoDiem(long soTien, long soTienMoiDiem) {
+        if (soTien < 0 || soTienMoiDiem <= 0)
+            throw new IllegalArgumentException(
+                    "Số tiền phải không âm và tỷ lệ tích điểm phải lớn hơn 0.");
+        return Math.toIntExact(soTien / soTienMoiDiem);
     }
 
     public void napSnapshot(long tamTinh, long tongTien, long tienThoi, int diemCong) {
@@ -274,6 +279,7 @@ public class HoaDon implements Serializable {
         this.tongTien = Math.max(0L, tongTien);
         this.tienThoi = Math.max(0L, tienThoi);
         this.diemCong = Math.max(0, diemCong);
+        this.daNapSnapshot = true;
     }
 
     @Override

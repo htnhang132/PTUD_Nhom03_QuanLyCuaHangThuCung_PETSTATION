@@ -210,13 +210,19 @@ public final class LuuTruHotelPanel extends NghiepVuHotelPanel {
 
     private void nhanPhong() {
         String ma = layDongChon();
-        if (!HopThoai.xacNhan(this, "Xác nhận check-in (nhận phòng) cho hợp đồng #" + ma + "?")) {
+        if (!HopThoai.xacNhan(
+                this,
+                "Đã kiểm tra tình trạng sức khỏe hiện tại và xác nhận thú cưng đủ điều kiện tiếp"
+                        + " nhận?\n"
+                        + "Nhận phòng cho hợp đồng #"
+                        + ma
+                        + "?")) {
             return;
         }
         TacVuNen.chayCoPhien(
                 this,
                 () -> true,
-                () -> luuTruService.kiemTraVao(ma),
+                () -> luuTruService.kiemTraVao(ma, true),
                 () -> {
                     taiLaiNen();
                     if (khungSoDoPhong != null) khungSoDoPhong.lamMoiSoDo();

@@ -31,9 +31,9 @@ public final class KetNoiCSDL {
                             statement.executeQuery(
                                     "SELECT gia_tri FROM dbo.cai_dat WHERE"
                                             + " ma_cai_dat='PHIEN_BAN_CSDL'")) {
-                if (!result.next() || !"20261124".equals(result.getString(1)))
+                if (!result.next() || !"20261201".equals(result.getString(1)))
                     throw new SQLException(
-                            "Cơ sở dữ liệu cần nâng cấp lên 20261124. Chạy"
+                            "Cơ sở dữ liệu cần nâng cấp lên 20261201. Chạy"
                                 + " scripts/setup-database.ps1 với database hiện tại trước khi mở"
                                 + " ứng dụng.");
             }

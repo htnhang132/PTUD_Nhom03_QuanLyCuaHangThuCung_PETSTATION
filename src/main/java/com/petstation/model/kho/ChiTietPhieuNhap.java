@@ -56,7 +56,7 @@ public class ChiTietPhieuNhap implements Serializable {
     }
 
     public void setSoLuong(int soLuong) {
-        if (soLuong < 0) throw new IllegalArgumentException("Số lượng nhập không được âm.");
+        if (soLuong <= 0) throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
         this.soLuong = soLuong;
     }
 
@@ -65,7 +65,7 @@ public class ChiTietPhieuNhap implements Serializable {
     }
 
     public void setGiaNhap(long giaNhap) {
-        if (giaNhap < 0) throw new IllegalArgumentException("Giá nhập không được âm.");
+        if (giaNhap <= 0) throw new IllegalArgumentException("Giá nhập phải lớn hơn 0.");
         this.giaNhap = giaNhap;
     }
 

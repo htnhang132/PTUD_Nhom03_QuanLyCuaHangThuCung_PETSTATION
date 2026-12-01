@@ -95,7 +95,7 @@ foreach ($file in @('001_schema.sql', '002_sample_data.sql')) {
         }
     }
 }
-Write-Output "$Database is ready (schema 20261124). Existing business data was preserved unless -Reset was supplied."
+Write-Output "$Database is ready (schema 20261201). Existing business data was preserved unless -Reset was supplied."
 Write-Output "Setup log and upgrade backup location: $setupLog"
 if ($RunTests) {
     $names = @('PETSTATION_DB_URL','PETSTATION_DB_USER','PETSTATION_DB_PASSWORD',
@@ -110,8 +110,16 @@ if ($RunTests) {
         $env:PETSTATION_SQL_TESTS = 'true'
         $env:PETSTATION_EXCHANGE_HOLD_SQL_TESTS = 'true'
         $env:PETSTATION_SPA_HOLD_SQL_TESTS = 'true'
-        & (Join-Path $projectRoot 'mvnw.cmd') -B -ntp verify
-        if ($LASTEXITCODE -ne 0) { throw 'Verification failed; inspect the Maven output.' }
+        # Windows PowerShell coi cảnh báo JVM trên stderr là ErrorRecord dù Maven thành công.
+        $previousErrorAction = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = 'Continue'
+            & (Join-Path $projectRoot 'mvnw.cmd') -B -ntp verify
+            $mavenExitCode = $LASTEXITCODE
+        } finally {
+            $ErrorActionPreference = $previousErrorAction
+        }
+        if ($mavenExitCode -ne 0) { throw 'Verification failed; inspect the Maven output.' }
     } finally {
         foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$previous[$name],'Process') }
         Pop-Location

@@ -58,7 +58,7 @@ Script tạo `PetStationDemo1` nếu chưa có, rồi chạy hai file SQL. Nếu
 
 ### Nâng cấp database hiện có, giữ dữ liệu
 
-Schema hiện tại là **20261124**. Với database phiên bản 20261106:
+Schema hiện tại là **20261201**. Hỗ trợ nâng cấp từ 20261106 và 20261124:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-database.ps1 -Server 'localhost,1433' -Database PetStationDemo1
@@ -68,11 +68,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-database.ps1 -
 
 `doi_chieu_du_lieu` lưu các dòng lịch sử thiếu phân bổ lô xác thực. Không tự suy ra phân bổ nhiều lô từ cột `ma_lo` cũ. Hủy/đổi trả các dòng này bị chặn đến khi người quản trị đối chiếu chứng từ. Spa nhiều dịch vụ cũ giữ tổng tiền gốc, đánh dấu dòng tổng hợp; không chia giá theo danh mục hiện tại. Xem [báo cáo triển khai](docs/RA_SOAT_MA_NGUON.md#ket-qua-trien-khai).
 
+Schema 20261201 có 39 bảng ứng dụng (không tính `sysdiagrams`). Hai bảng chi tiết không còn khóa tự tăng:
+
+| Bảng | Khóa chính và nguồn tham chiếu |
+| --- | --- |
+| `chi_tiet_hoa_don` | `(ma_hoa_don, ma_hang_muc)` → `hoa_don`, `hang_muc_thanh_toan` |
+| `chi_tiet_phieu_spa` | `(ma_phieu, ma_goi)` → `phieu_tiep_nhan_spa`, `goi_dich_vu_spa` |
+| `phan_bo_lo_hoa_don` | `(ma_hoa_don, ma_hang_muc, ma_lo)` → dòng hóa đơn và lô đúng sản phẩm |
+
+`hang_muc_thanh_toan` dùng mã có sẵn của sản phẩm/gói Spa và mã nghiệp vụ `HOTEL-ROOM` cho dịch vụ lưu trú; không tạo sản phẩm giả cho dịch vụ. Mã sản phẩm và mã gói phải khác nhau. Một hóa đơn có một dòng cho mỗi hạng mục; một phiếu Spa có một dòng cho mỗi gói. Thêm lại cùng gói tăng số lượng, giữ nguyên đơn giá đã chốt. Xóa dịch vụ theo mã gói, không theo mã tự tăng.
+
+Migration giữ số lượng, đơn giá, giảm giá, thuế và phân bổ lô. Chỉ gộp dòng trùng khi cùng giá/tên/thuế; dữ liệu thiếu mã gói hoặc trùng khác giá bị từ chối và rollback để đối chiếu, không tự tạo mã thay thế. Không dùng `-Reset` để xử lý trường hợp này. Khóa đối chiếu phân bổ cũ được đổi sang `mã hóa đơn|mã hạng mục`.
+
 ### Cách B — SSMS
 
-Trong SSMS, mở và Execute toàn bộ hai file theo thứ tự dưới đây, không cần bật SQLCMD Mode. Hai file tự dùng database mặc định `PetStationDemo1`, tạo mới nếu chưa có hoặc nâng cấp phiên bản 20261106 nếu đã có:
+Trong SSMS, mở và Execute toàn bộ hai file theo thứ tự dưới đây, không cần bật SQLCMD Mode. Hai file tự dùng database mặc định `PetStationDemo1`, tạo mới nếu chưa có hoặc nâng cấp phiên bản được hỗ trợ nếu đã có:
 
-1. `database/001_schema.sql`: tạo mới hoặc nâng cấp lên schema 20261124, có backup/VERIFYONLY trước khi nâng cấp, DDL trong transaction. Chạy lại bản hiện tại không tạo trùng bảng.
+1. `database/001_schema.sql`: tạo mới hoặc nâng cấp lên schema 20261201, có backup/VERIFYONLY trước khi nâng cấp, DDL trong transaction. Chạy lại bản hiện tại không tạo trùng bảng.
 2. `database/002_sample_data.sql`: nạp dữ liệu mẫu, phân bổ lô, chi tiết spa và chứng từ tồn đầu kỳ khi database chưa có dữ liệu nghiệp vụ. Nếu đã có dữ liệu thì bỏ qua nạp mẫu.
 
 Hai file có `USE [PetStationDemo1]`. Khi dùng tên database khác, dùng script PowerShell với `-Database` để thay đúng database đích; chỉ chọn database trên thanh SSMS là chưa đủ.

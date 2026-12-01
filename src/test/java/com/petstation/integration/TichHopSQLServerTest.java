@@ -35,6 +35,274 @@ import java.util.UUID;
 @EnabledIfEnvironmentVariable(named = "PETSTATION_SQL_TESTS", matches = "true")
 class TichHopSQLServerTest {
     @Test
+    void hotelChanHoSoKhongDatVaGiuNguyenPhongHopDongCoc() {
+        for (String truongHop :
+                List.of(
+                        "THIEU_NGAY_SINH",
+                        "CHUA_DU_TUOI",
+                        "THIEU_MUI",
+                        "MUI_MOI",
+                        "CHUA_XAC_NHAN")) {
+            tinhHuong(
+                    () -> {
+                        LocalDateTime batDau = LocalDateTime.now().minusMinutes(1);
+                        String ma = hotel.giuPhong(thu, phong, batDau, batDau.plusDays(2), "");
+                        hotel.thuCoc(ma, PhuongThuc.TIEN_MAT, 200000, 200000, "COC-HOSO");
+                        switch (truongHop) {
+                            case "THIEU_NGAY_SINH" ->
+                                    capNhat(
+                                            "UPDATE thu_cung SET ngay_sinh=NULL WHERE"
+                                                    + " ma_thu_cung=?",
+                                            thu);
+                            case "CHUA_DU_TUOI" ->
+                                    capNhat(
+                                            "UPDATE thu_cung SET"
+                                                    + " ngay_sinh=DATEADD(day,-20,GETDATE()) WHERE"
+                                                    + " ma_thu_cung=?",
+                                            thu);
+                            case "THIEU_MUI" ->
+                                    capNhat(
+                                            "DELETE FROM lich_su_tiem_phong WHERE ma_thu_cung=?",
+                                            thu);
+                            case "MUI_MOI" ->
+                                    capNhat(
+                                            "UPDATE lich_su_tiem_phong SET"
+                                                    + " ngay_tiem=DATEADD(day,-13,GETDATE()) WHERE"
+                                                    + " ma_thu_cung=?",
+                                            thu);
+                            default -> {}
+                        }
+                        assertThatThrownBy(
+                                        () ->
+                                                hotel.kiemTraVao(
+                                                        ma, !"CHUA_XAC_NHAN".equals(truongHop)))
+                                .isInstanceOf(IllegalArgumentException.class);
+                        assertThat(
+                                        layGiaTriDon(
+                                                "SELECT trang_thai FROM hop_dong_luu_tru WHERE"
+                                                        + " ma_hop_dong=?",
+                                                ma))
+                                .isEqualTo("DA_DAT");
+                        assertThat(
+                                        layGiaTriDon(
+                                                "SELECT trang_thai FROM phong_hotel WHERE"
+                                                        + " ma_phong=?",
+                                                phong))
+                                .isEqualTo("TRONG");
+                        assertThat(
+                                        laySo(
+                                                "SELECT tien_coc FROM hop_dong_luu_tru WHERE"
+                                                        + " ma_hop_dong=?",
+                                                ma))
+                                .isEqualTo(200000);
+                        assertThat(
+                                        laySo(
+                                                "SELECT COUNT(*) FROM nhat_ky_he_thong WHERE"
+                                                    + " hanh_dong=N'Nhận phòng' AND ghi_chu LIKE ?",
+                                                "%" + ma + "%"))
+                                .isZero();
+                    });
+        }
+    }
+
+    @Test
+    void thanhToanDungTyLeCaiDatMoiVaGiuDiemHoaDonCu() {
+        try {
+            tinhHuong(
+                    () -> {
+                        capNhat(
+                                "UPDATE cai_dat SET gia_tri='25000' WHERE"
+                                        + " ma_cai_dat='SO_TIEN_MOI_DIEM_TICH'");
+                        com.petstation.service.hethong.CaiDatService.macDinh().xoaBoDem();
+                        assertThat(
+                                        com.petstation.service.banhang.DoiTraService
+                                                .tinhDiemChenhLech(120000))
+                                .isEqualTo(4);
+                        String hd = thu(gio(1));
+                        long tong = laySo("SELECT tong_tien FROM hoa_don WHERE ma_hoa_don=?", hd);
+                        long diemCu = tong / 25000;
+                        assertThat(laySo("SELECT diem_cong FROM hoa_don WHERE ma_hoa_don=?", hd))
+                                .isEqualTo(diemCu);
+                        capNhat(
+                                "UPDATE cai_dat SET gia_tri='10000' WHERE"
+                                        + " ma_cai_dat='SO_TIEN_MOI_DIEM_TICH'");
+                        com.petstation.service.hethong.CaiDatService.macDinh().xoaBoDem();
+                        var daLuu =
+                                new com.petstation.dao.banhang.impl.HoaDonDAOImpl()
+                                        .layThongTinIn(hd)
+                                        .orElseThrow();
+                        assertThat(daLuu.tinhDiemCong(10000)).isEqualTo((int) diemCu);
+                        assertThat(daLuu.getDiemCongSnapshot()).isEqualTo((int) diemCu);
+                        kiemTraDiemHoaDonDaLuu(hd, (int) diemCu);
+                        capNhat("UPDATE hoa_don SET diem_cong=0 WHERE ma_hoa_don=?", hd);
+                        kiemTraDiemHoaDonDaLuu(hd, 0);
+                        String hdMoi = thu(gio(1));
+                        assertThat(laySo("SELECT diem_cong FROM hoa_don WHERE ma_hoa_don=?", hdMoi))
+                                .isEqualTo(
+                                        laySo(
+                                                        "SELECT tong_tien FROM hoa_don WHERE"
+                                                                + " ma_hoa_don=?",
+                                                        hdMoi)
+                                                / 10000);
+                    });
+        } finally {
+            com.petstation.service.hethong.CaiDatService.macDinh().xoaBoDem();
+        }
+    }
+
+    private void kiemTraDiemHoaDonDaLuu(String maHoaDon, int diemDaLuu) {
+        var hoaDonDAO = new com.petstation.dao.banhang.impl.HoaDonDAOImpl();
+        var doiTraDAO = new PhieuDoiTraDAOImpl();
+        assertThat(hoaDonDAO.timBienLai(maHoaDon).orElseThrow().tinhDiemCong(10000))
+                .isEqualTo(diemDaLuu);
+        assertThat(hoaDonDAO.layThongTinIn(maHoaDon).orElseThrow().tinhDiemCong(10000))
+                .isEqualTo(diemDaLuu);
+        assertThat(doiTraDAO.timHoaDon(maHoaDon))
+                .singleElement()
+                .satisfies(hd -> assertThat(hd.tinhDiemCong(10000)).isEqualTo(diemDaLuu));
+        assertThat(doiTraDAO.timHoaDonGanDay(3))
+                .filteredOn(hd -> maHoaDon.equals(hd.getMaHoaDon()))
+                .singleElement()
+                .satisfies(hd -> assertThat(hd.tinhDiemCong(10000)).isEqualTo(diemDaLuu));
+        assertThat(doiTraDAO.timDongGoc(maHoaDon, sp).orElseThrow().getHoaDon().tinhDiemCong(10000))
+                .isEqualTo(diemDaLuu);
+    }
+
+    @Test
+    void khoaChiTietMuonTuBangChaKhongConIdentity() {
+        assertThat(cacCotKhoa("chi_tiet_hoa_don")).isEqualTo("ma_hoa_don,ma_hang_muc");
+        assertThat(cacCotKhoa("chi_tiet_phieu_spa")).isEqualTo("ma_phieu,ma_goi");
+        assertThat(cacCotKhoa("phan_bo_lo_hoa_don")).isEqualTo("ma_hoa_don,ma_hang_muc,ma_lo");
+        assertThat(
+                        laySo(
+                                "SELECT COUNT(*) FROM sys.columns WHERE object_id IN"
+                                    + " (OBJECT_ID('chi_tiet_hoa_don'),OBJECT_ID('chi_tiet_phieu_spa'))"
+                                    + " AND (is_identity=1 OR name IN ('ma_dong','ma_chi_tiet'))"))
+                .isZero();
+    }
+
+    private String cacCotKhoa(String bang) {
+        return String.valueOf(
+                layGiaTriDon(
+                        "SELECT STRING_AGG(c.name,',') WITHIN GROUP(ORDER BY i.key_ordinal) FROM"
+                                + " sys.key_constraints k JOIN sys.index_columns i ON"
+                                + " i.object_id=k.parent_object_id AND i.index_id=k.unique_index_id"
+                                + " JOIN sys.columns c ON c.object_id=i.object_id AND"
+                                + " c.column_id=i.column_id WHERE k.type='PK' AND"
+                                + " k.parent_object_id=OBJECT_ID(?)",
+                        bang));
+    }
+
+    @Test
+    void themLaiGoiSpaTangSoLuongVaGiuGiaCu() {
+        tinhHuong(
+                () -> {
+                    String ma = phieuSpa();
+                    capNhat(
+                            "UPDATE goi_dich_vu_spa SET bang_gia='DOG:0-100:900000' WHERE ma_goi=?",
+                            goi1);
+                    spa.themDichVuSpa(ma, goi1);
+                    assertThat(spa.layPhieuSpaChiTiet(ma)).hasSize(2);
+                    var dong =
+                            spa.layPhieuSpaChiTiet(ma).stream()
+                                    .filter(d -> goi1.equals(d.getMaGoi()))
+                                    .findFirst()
+                                    .orElseThrow();
+                    assertThat(dong.getSoLuong()).isEqualTo(2);
+                    assertThat(dong.getDonGia()).isEqualTo(150000);
+                    assertThat(
+                                    laySo(
+                                            "SELECT tong_tien FROM phieu_tiep_nhan_spa WHERE"
+                                                    + " ma_phieu=?",
+                                            ma))
+                            .isEqualTo(500000);
+                });
+    }
+
+    @Test
+    void cungHangMucTrenMotHoaDonBiKhoaGhepChan() {
+        tinhHuong(
+                () -> {
+                    String hd = thu(gio(1));
+                    assertThatThrownBy(
+                                    () ->
+                                            capNhat(
+                                                    "INSERT"
+                                                        + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,so_luong,don_gia)"
+                                                        + " VALUES(?,?,?,1,100000)",
+                                                    hd,
+                                                    sp,
+                                                    sp))
+                            .isInstanceOf(RuntimeException.class);
+                });
+    }
+
+    @Test
+    void hangMucKhongCoTrongDanhMucBiFkChan() {
+        tinhHuong(
+                () -> {
+                    String hd = thu(gio(1));
+                    assertThatThrownBy(
+                                    () ->
+                                            capNhat(
+                                                    "INSERT"
+                                                        + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_dich_vu,so_luong,don_gia)"
+                                                        + " VALUES(?,'KHONG_CO','KHONG_CO',1,100000)",
+                                                    hd))
+                            .isInstanceOf(RuntimeException.class);
+                });
+    }
+
+    @Test
+    void xoaGoiSpaTheoKhoaDuDanhSachDaThemDongPhiaTruoc() {
+        tinhHuong(
+                () -> {
+                    String ma = phieuSpa();
+                    String goiMoi = "A" + nv;
+                    capNhat(
+                            "INSERT goi_dich_vu_spa(ma_goi,ten_goi,thoi_gian_du_kien,bang_gia)"
+                                    + " VALUES(?,?,30,'DOG:0-100:50000')",
+                            goiMoi,
+                            "Extra " + nv);
+                    spa.themDichVuSpa(ma, goiMoi);
+                    spa.xoaDichVuSpa(ma, goi1);
+                    assertThat(spa.layPhieuSpaChiTiet(ma))
+                            .extracting(d -> d.getMaGoi())
+                            .containsExactly(goiMoi, goi2);
+                });
+    }
+
+    @Test
+    void phanBoLoKhacSanPhamBiFkChan() {
+        tinhHuong(
+                () -> {
+                    String hd = thu(gio(1));
+                    String spKhac = "K" + sp;
+                    String loKhac = "K" + lo1;
+                    capNhat(
+                            "INSERT san_pham(ma_san_pham,ten,nhom_hang,don_vi_tinh,gia_ban)"
+                                    + " VALUES(?,?,N'Phụ kiện',N'Cái',100000)",
+                            spKhac,
+                            "Khác " + nv);
+                    capNhat(
+                            "INSERT lo_hang(ma_lo,ma_san_pham,so_lo,so_luong_ton) VALUES(?,?,?,1)",
+                            loKhac,
+                            spKhac,
+                            loKhac);
+                    assertThatThrownBy(
+                                    () ->
+                                            capNhat(
+                                                    "INSERT"
+                                                        + " phan_bo_lo_hoa_don(ma_hoa_don,ma_hang_muc,ma_lo,so_luong,gia_von)"
+                                                        + " VALUES(?,?,?,1,1)",
+                                                    hd,
+                                                    sp,
+                                                    loKhac))
+                            .isInstanceOf(RuntimeException.class);
+                });
+    }
+
+    @Test
     void baoCaoVoucherGhiRoTongGiamHoaDonCoKhuyenMai() {
         tinhHuong(
                 () -> {
@@ -291,7 +559,8 @@ class TichHopSQLServerTest {
                     assertThat(
                                     laySo(
                                             "SELECT SUM(a.so_luong) FROM phan_bo_lo_hoa_don a JOIN"
-                                                + " chi_tiet_hoa_don c ON c.ma_dong=a.ma_dong WHERE"
+                                                + " chi_tiet_hoa_don c ON c.ma_hoa_don=a.ma_hoa_don"
+                                                + " AND c.ma_hang_muc=a.ma_hang_muc WHERE"
                                                 + " c.ma_hoa_don=?",
                                             hd))
                             .isEqualTo(5);
@@ -385,7 +654,8 @@ class TichHopSQLServerTest {
                     String hd = thu(gio(5));
                     capNhat(
                             "DELETE a FROM phan_bo_lo_hoa_don a JOIN chi_tiet_hoa_don c ON"
-                                    + " c.ma_dong=a.ma_dong WHERE c.ma_hoa_don=?",
+                                + " c.ma_hoa_don=a.ma_hoa_don AND c.ma_hang_muc=a.ma_hang_muc WHERE"
+                                + " c.ma_hoa_don=?",
                             hd);
                     assertThatThrownBy(() -> banHang.huyHoaDon(hd))
                             .hasMessageContaining("đối chiếu");
@@ -409,7 +679,8 @@ class TichHopSQLServerTest {
                     assertThat(baoCao.get(0).thanhHang()[6]).isEqualTo(doanhThuThuan - 250000.0);
                     capNhat(
                             "DELETE a FROM phan_bo_lo_hoa_don a JOIN chi_tiet_hoa_don c ON"
-                                    + " c.ma_dong=a.ma_dong WHERE c.ma_hoa_don=?",
+                                + " c.ma_hoa_don=a.ma_hoa_don AND c.ma_hang_muc=a.ma_hang_muc WHERE"
+                                + " c.ma_hoa_don=?",
                             hd);
                     assertThat(
                                     dao.layDoanhThuHoanTat(homNay, homNay.plusDays(1), nv)
@@ -462,7 +733,7 @@ class TichHopSQLServerTest {
                     capNhat(
                             "UPDATE goi_dich_vu_spa SET bang_gia='DOG:0-100:900000' WHERE ma_goi=?",
                             goi2);
-                    spa.xoaDichVuSpa(ma, 0);
+                    spa.xoaDichVuSpa(ma, goi1);
                     assertThat(spa.layPhieuSpaChiTiet(ma))
                             .singleElement()
                             .satisfies(v -> assertThat(v.getDonGia()).isEqualTo(200000));
@@ -480,8 +751,8 @@ class TichHopSQLServerTest {
         tinhHuong(
                 () -> {
                     String ma = phieuSpa();
-                    spa.xoaDichVuSpa(ma, 0);
-                    assertThatThrownBy(() -> spa.xoaDichVuSpa(ma, 0))
+                    spa.xoaDichVuSpa(ma, goi1);
+                    assertThatThrownBy(() -> spa.xoaDichVuSpa(ma, goi1))
                             .hasMessageContaining("ít nhất");
                 });
     }
@@ -575,7 +846,7 @@ class TichHopSQLServerTest {
                     LocalDateTime batDau = LocalDateTime.now().minusMinutes(1);
                     String ma = hotel.giuPhong(thu, phong, batDau, batDau.plusDays(2), "");
                     hotel.thuCoc(ma, PhuongThuc.TIEN_MAT, 200000, 200000, "COC-QT");
-                    hotel.kiemTraVao(ma);
+                    hotel.kiemTraVao(ma, true);
                     GioHang g = new GioHangService().tao();
                     banHang.quyetToan("HOTEL", ma, g);
                     String hd = thu(g);
@@ -647,8 +918,9 @@ class TichHopSQLServerTest {
                                     + " WHERE c.ma_lo=l.ma_lo AND"
                                     + " p.trang_thai='DA_NHAP'),0)-COALESCE((SELECT SUM(a.so_luong)"
                                     + " FROM phan_bo_lo_hoa_don a JOIN chi_tiet_hoa_don c ON"
-                                    + " c.ma_dong=a.ma_dong JOIN hoa_don h ON"
-                                    + " h.ma_hoa_don=c.ma_hoa_don WHERE a.ma_lo=l.ma_lo AND"
+                                    + " c.ma_hoa_don=a.ma_hoa_don AND c.ma_hang_muc=a.ma_hang_muc"
+                                    + " JOIN hoa_don h ON h.ma_hoa_don=c.ma_hoa_don WHERE"
+                                    + " a.ma_lo=l.ma_lo AND"
                                     + " h.trang_thai='DA_THANH_TOAN'),0)-COALESCE((SELECT"
                                     + " SUM(c.so_luong) FROM chi_tiet_phieu_xuat c JOIN"
                                     + " phieu_xuat_kho p ON p.ma_phieu_xuat=c.ma_phieu_xuat WHERE"
@@ -682,8 +954,8 @@ class TichHopSQLServerTest {
                                     () ->
                                             capNhat(
                                                     "INSERT"
-                                                        + " chi_tiet_hoa_don(ma_hoa_don,ma_san_pham,so_luong,don_gia)"
-                                                        + " VALUES('MISSING','MISSING',1,1)"))
+                                                        + " chi_tiet_hoa_don(ma_hoa_don,ma_hang_muc,ma_san_pham,so_luong,don_gia)"
+                                                        + " VALUES('MISSING','MISSING','MISSING',1,1)"))
                             .isInstanceOf(RuntimeException.class);
                 });
     }

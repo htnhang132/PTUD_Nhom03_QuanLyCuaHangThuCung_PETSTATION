@@ -2,6 +2,9 @@ package com.petstation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
 import com.petstation.dao.hethong.CaiDatDAO;
 import com.petstation.dao.hethong.NhatKyHeThongDAO;
@@ -21,6 +24,7 @@ import com.petstation.model.hethong.NhatKyHeThong;
 import com.petstation.model.hethong.TaiKhoan;
 import com.petstation.model.khachhang.KhachHang;
 import com.petstation.model.nhansu.NhanVien;
+import com.petstation.service.banhang.DoiTraService;
 import com.petstation.service.hethong.CaiDatService;
 import com.petstation.service.hethong.NhatKyHeThongService;
 import com.petstation.service.hethong.PhienDangNhapService;
@@ -43,6 +47,23 @@ import java.util.Set;
 
 // Kiểm thử đơn vị offline cho cài đặt điểm tích lũy, thuế VAT bao gồm, chặn điểm âm và xác thực
 class CaiDatTichDiemVatTest {
+    @Test
+    void doiTraDungTyLeCauHinhVaKhongTuThayBangTyLeMacDinhKhiLoi() {
+        CaiDatService caiDat = mock(CaiDatService.class);
+        try (var macDinh = mockStatic(CaiDatService.class)) {
+            macDinh.when(CaiDatService::macDinh).thenReturn(caiDat);
+            when(caiDat.laySoTienChoMoiDiemTichLuy()).thenReturn(25000L);
+            assertThat(DoiTraService.tinhDiemChenhLech(120000)).isEqualTo(4);
+            when(caiDat.laySoTienChoMoiDiemTichLuy()).thenReturn(0L);
+            assertThatThrownBy(() -> DoiTraService.tinhDiemChenhLech(120000))
+                    .isInstanceOf(IllegalArgumentException.class);
+            when(caiDat.laySoTienChoMoiDiemTichLuy())
+                    .thenThrow(new IllegalStateException("Không đọc được cấu hình"));
+            assertThatThrownBy(() -> DoiTraService.tinhDiemChenhLech(120000))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
+
     private final Map<String, String> khoCaiDat = new HashMap<>();
 
     @BeforeEach

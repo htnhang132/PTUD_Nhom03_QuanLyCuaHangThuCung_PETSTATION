@@ -282,7 +282,10 @@ public final class CaiDatService {
     }
 
     public int layVATPhanTram() {
-        return laySoNguyen("THUE_VAT_PHAN_TRAM");
+        int vat = laySoNguyen("THUE_VAT_PHAN_TRAM");
+        if (vat < 0 || vat > 100)
+            throw new IllegalArgumentException("Cài đặt thuế GTGT phải từ 0 đến 100%.");
+        return vat;
     }
 
     public int layHanSuDungCanhBaoSoNgay() {

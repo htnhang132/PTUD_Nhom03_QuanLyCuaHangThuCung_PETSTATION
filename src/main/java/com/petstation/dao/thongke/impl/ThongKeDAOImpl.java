@@ -192,8 +192,9 @@ public final class ThongKeDAOImpl implements ThongKeDAO {
                     + " chi_tiet_doi_tra d JOIN phieu_doi_tra p ON p.ma_phieu=d.ma_phieu WHERE"
                     + " p.trang_thai='HOAN_TAT' AND d.ma_hoa_don=ct.ma_hoa_don AND"
                     + " d.ma_san_pham=ct.ma_san_pham AND d.ma_lo=x.ma_lo) r WHERE"
-                    + " x.ma_dong=ct.ma_dong) a WHERE ct.ma_hoa_don=h.ma_hoa_don AND ct.ma_san_pham"
-                    + " IS NOT NULL) gv JOIN phien_lam_viec s ON s.ma_phien=h.ma_phien WHERE"
+                    + " x.ma_hoa_don=ct.ma_hoa_don AND x.ma_hang_muc=ct.ma_hang_muc) a WHERE"
+                    + " ct.ma_hoa_don=h.ma_hoa_don AND ct.ma_san_pham IS NOT NULL) gv JOIN"
+                    + " phien_lam_viec s ON s.ma_phien=h.ma_phien WHERE"
                     + " h.trang_thai='DA_THANH_TOAN' AND h.thanh_toan_luc>=? AND h.thanh_toan_luc<?"
                     + " AND (? IS NULL OR s.ma_nhan_vien = ?) GROUP BY CAST(h.thanh_toan_luc AS"
                     + " date) ORDER BY 1",

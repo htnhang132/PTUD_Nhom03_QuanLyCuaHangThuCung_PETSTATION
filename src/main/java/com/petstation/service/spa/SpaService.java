@@ -18,7 +18,6 @@ import com.petstation.service.khachhang.TiemPhongService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -253,8 +252,10 @@ public final class SpaService {
                         });
     }
 
-    public void xoaDichVuSpa(String maPhieuSpa, int viTriDichVu) {
+    public void xoaDichVuSpa(String maPhieuSpa, String maGoiDichVu) {
         PhienDangNhapService.macDinh().yeuCau(Quyen.QUAN_LY_SPA);
+        if (maGoiDichVu == null || maGoiDichVu.isBlank())
+            throw new IllegalArgumentException("Thiếu mã gói dịch vụ cần xóa.");
         QuanLyGiaoDich.macDinh()
                 .thucThi(
                         ketNoi -> {
@@ -270,16 +271,21 @@ public final class SpaService {
                                                 + " đang thực hiện.");
                             }
                             List<SpaDTO.DongChiTietSpa> ds =
-                                    new ArrayList<>(xuLySpaDAO.layPhieuSpaChiTiet(maPhieuSpa));
+                                    xuLySpaDAO.layPhieuSpaChiTiet(maPhieuSpa);
                             if (ds.size() <= 1) {
                                 throw new IllegalArgumentException(
                                         "Phiếu Spa phải giữ lại ít nhất 1 dịch vụ.");
                             }
-                            if (viTriDichVu < 0 || viTriDichVu >= ds.size()) {
-                                throw new IllegalArgumentException("Dịch vụ cần xóa không hợp lệ.");
-                            }
-                            SpaDTO.DongChiTietSpa daXoa = ds.remove(viTriDichVu);
-                            if (xuLySpaDAO.xoaDongDichVu(maPhieuSpa, viTriDichVu) != 1)
+                            SpaDTO.DongChiTietSpa daXoa =
+                                    ds.stream()
+                                            .filter(d -> maGoiDichVu.equals(d.getMaGoi()))
+                                            .findFirst()
+                                            .orElseThrow(
+                                                    () ->
+                                                            new IllegalArgumentException(
+                                                                    "Dịch vụ vừa thay đổi, hãy tải"
+                                                                            + " lại phiếu."));
+                            if (xuLySpaDAO.xoaDongDichVu(maPhieuSpa, daXoa.getMaGoi()) != 1)
                                 throw new IllegalStateException(
                                         "Dịch vụ vừa thay đổi, hãy tải lại phiếu.");
                             xuLySpaDAO.tinhLaiTongPhieuSpa(maPhieuSpa);

@@ -133,7 +133,8 @@ public class ThuCung implements Serializable {
     }
 
     public void setCanNang(double canNang) {
-        if (canNang < 0) throw new IllegalArgumentException("Cân nặng thú cưng không được âm.");
+        if (!Double.isFinite(canNang) || canNang < 0)
+            throw new IllegalArgumentException("Cân nặng thú cưng phải là số hữu hạn không âm.");
         this.canNang = canNang;
     }
 
