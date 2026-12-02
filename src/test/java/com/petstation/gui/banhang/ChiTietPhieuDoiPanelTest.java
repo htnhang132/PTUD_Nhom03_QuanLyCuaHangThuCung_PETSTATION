@@ -4,19 +4,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.petstation.dto.ChiTietXemTruocPhieuDoi;
 import com.petstation.gui.chung.HopThoai;
-import com.petstation.model.banhang.*;
-import com.petstation.model.kho.*;
+import com.petstation.model.banhang.ChiTietDoiTra;
+import com.petstation.model.banhang.ChiTietHoaDon;
+import com.petstation.model.banhang.HoaDon;
+import com.petstation.model.banhang.PhieuDoiTra;
+import com.petstation.model.kho.LoHang;
+import com.petstation.model.kho.SanPham;
 import com.petstation.model.nhansu.NhanVien;
 
 import org.junit.jupiter.api.Test;
 
-import java.awt.*;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
 
 import javax.imageio.ImageIO;
-import javax.swing.*;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 
 class ChiTietPhieuDoiPanelTest {
     @Test

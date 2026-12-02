@@ -45,6 +45,9 @@ public final class BoSoanThaoBangGia implements BoSoanThaoTruong {
     private final JButton sua = new NutDinhDang("Sửa mức giá", NutDinhDang.KieuNut.PHU);
     private final JButton xoa = new NutDinhDang("Xóa mức giá", NutDinhDang.KieuNut.NGUY_HIEM);
 
+    private final JPanel dau;
+    private final JScrollPane cuon;
+
     public BoSoanThaoBangGia() {
         DinhDangBang.apDung(bang);
         bang.setRowHeight(32);
@@ -90,9 +93,6 @@ public final class BoSoanThaoBangGia implements BoSoanThaoTruong {
         sua.setEnabled(coChon);
         xoa.setEnabled(coChon);
     }
-
-    private final JPanel dau;
-    private final JScrollPane cuon;
 
     private JPanel taoVungNhapBangGia() {
         JPanel nhap = new JPanel(new GridLayout(2, 2, 6, 4));

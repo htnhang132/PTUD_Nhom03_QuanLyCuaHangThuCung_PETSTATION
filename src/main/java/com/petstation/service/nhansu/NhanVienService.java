@@ -16,12 +16,12 @@ import java.util.Optional;
 public final class NhanVienService {
     private static final NhanVienService MAC_DINH = new NhanVienService();
 
+    private final NhanVienDAO nhanVienDAO;
+    private final DanhMucService danhMucService;
+
     public static NhanVienService macDinh() {
         return MAC_DINH;
     }
-
-    private final NhanVienDAO nhanVienDAO;
-    private final DanhMucService danhMucService;
 
     public NhanVienService() {
         this(new NhanVienDAOImpl(), DanhMucService.macDinh());

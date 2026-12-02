@@ -15,12 +15,12 @@ import java.util.Objects;
 public final class GoiDichVuSpaService {
     private static final GoiDichVuSpaService MAC_DINH = new GoiDichVuSpaService();
 
+    private final GoiDichVuSpaDAO goiDichVuSpaDAO;
+    private final DanhMucService danhMucService;
+
     public static GoiDichVuSpaService macDinh() {
         return MAC_DINH;
     }
-
-    private final GoiDichVuSpaDAO goiDichVuSpaDAO;
-    private final DanhMucService danhMucService;
 
     public GoiDichVuSpaService() {
         this(new GoiDichVuSpaDAOImpl(), DanhMucService.macDinh());

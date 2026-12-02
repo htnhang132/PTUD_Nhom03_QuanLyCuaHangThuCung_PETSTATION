@@ -6,14 +6,29 @@ import com.petstation.dto.GioHang;
 
 import org.junit.jupiter.api.Test;
 
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.lang.reflect.*;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import javax.imageio.ImageIO;
-import javax.swing.*;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 
 class LapHoaDonBoCucTest {
     private LapHoaDonPanel panel;
@@ -158,7 +173,7 @@ class LapHoaDonBoCucTest {
     }
 
     private int[] kichThuocCot() {
-        return java.util.stream.IntStream.range(0, 7)
+        return IntStream.range(0, 7)
                 .map(i -> table.getColumnModel().getColumn(i).getWidth())
                 .toArray();
     }

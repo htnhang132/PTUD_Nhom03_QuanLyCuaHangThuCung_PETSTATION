@@ -44,6 +44,10 @@ public final class BoChonKhachHang extends JPanel {
 
     private final TichDiemService tichDiemService = new TichDiemService();
 
+    private String khoaDoiVoucher;
+    private int luotTim;
+    private int luotDongBo;
+
     public BoChonKhachHang(GioHang banHang, Runnable khiThayDoi) {
         this.banHang = banHang;
         this.khiThayDoi = khiThayDoi;
@@ -114,10 +118,6 @@ public final class BoChonKhachHang extends JPanel {
         add(khungNhan);
         dongBo();
     }
-
-    private String khoaDoiVoucher;
-    private int luotTim;
-    private int luotDongBo;
 
     private void doiVoucher() {
         String maKh = banHang.getMaKhachHang();

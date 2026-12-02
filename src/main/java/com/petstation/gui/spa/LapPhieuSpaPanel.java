@@ -1,5 +1,13 @@
 package com.petstation.gui.spa;
 
+import static com.petstation.gui.spa.BoCucPhieuSpa.goiY;
+import static com.petstation.gui.spa.BoCucPhieuSpa.hangBieuMau;
+import static com.petstation.gui.spa.BoCucPhieuSpa.hangBieuMauRong;
+import static com.petstation.gui.spa.BoCucPhieuSpa.nhanNho;
+import static com.petstation.gui.spa.BoCucPhieuSpa.taoKhungCuonTheoChieuRong;
+import static com.petstation.gui.spa.BoCucPhieuSpa.taoOChuCuon;
+import static com.petstation.gui.spa.BoCucPhieuSpa.taoVungCuon;
+
 import com.petstation.dto.MucLuaChon;
 import com.petstation.dto.SpaDTO;
 import com.petstation.gui.chung.BoGocPanel;
@@ -44,7 +52,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
@@ -68,8 +75,6 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.ScrollPaneConstants;
-import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -211,7 +216,7 @@ public final class LapPhieuSpaPanel extends CoSoPanel {
         this.khiLuu = khiLuu;
         this.khiTreo = khiTreo;
         khoiTaoThanhPhanNhapLieu();
-        JPanel haiCot = new LuoiSpaCoGian();
+        JPanel haiCot = BoCucPhieuSpa.taoLuoi();
         haiCot.setOpaque(false);
         GridBagConstraints gTrai = new GridBagConstraints();
         gTrai.gridx = 0;
@@ -240,85 +245,6 @@ public final class LapPhieuSpaPanel extends CoSoPanel {
         setBackground(MauUngDung.NEN_KEM);
         add(taoVungCuon(baoNoiDung), BorderLayout.CENTER);
         add(taoThanhThaoTac(), BorderLayout.SOUTH);
-    }
-
-    private static final class LuoiSpaCoGian extends JPanel {
-        private boolean dangHep;
-
-        LuoiSpaCoGian() {
-            super(new GridBagLayout());
-        }
-
-        @Override
-        public void doLayout() {
-            if (getComponentCount() >= 2) {
-                GridBagLayout layout = (GridBagLayout) getLayout();
-                Component trai = getComponent(0), phai = getComponent(1);
-                GridBagConstraints a = layout.getConstraints(trai);
-                GridBagConstraints b = layout.getConstraints(phai);
-                boolean hep = getWidth() < 1050;
-                boolean doiBoCuc = dangHep != hep;
-                dangHep = hep;
-                a.gridx = 0;
-                a.gridy = 0;
-                a.weightx = 1;
-                a.weighty = hep ? 0 : 1;
-                b.gridx = hep ? 0 : 1;
-                b.gridy = hep ? 1 : 0;
-                b.weightx = 1;
-                b.weighty = 1;
-                a.insets = new Insets(0, 0, hep ? 12 : 0, hep ? 0 : 12);
-                b.insets = new Insets(0, 0, 0, 0);
-                layout.setConstraints(trai, a);
-                layout.setConstraints(phai, b);
-                if (doiBoCuc) revalidate();
-            }
-            super.doLayout();
-        }
-
-        @Override
-        public Dimension getPreferredSize() {
-            if (getComponentCount() < 2 || !dangHep) return super.getPreferredSize();
-            Dimension trai = getComponent(0).getPreferredSize();
-            Dimension phai = getComponent(1).getPreferredSize();
-            Insets le = getInsets();
-            return new Dimension(
-                    Math.max(trai.width, phai.width) + le.left + le.right,
-                    trai.height + phai.height + 12 + le.top + le.bottom);
-        }
-    }
-
-    private static JPanel taoKhungCuonTheoChieuRong() {
-        return new KhungCuonCoGian();
-    }
-
-    private static final class KhungCuonCoGian extends JPanel implements Scrollable {
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(
-                Rectangle visibleRect, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(
-                Rectangle visibleRect, int orientation, int direction) {
-            return 64;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
     }
 
     @Override
@@ -703,15 +629,6 @@ public final class LapPhieuSpaPanel extends CoSoPanel {
         return thanh;
     }
 
-    private static JScrollPane taoVungCuon(JPanel noiDung) {
-        JScrollPane cuon = new JScrollPane(noiDung);
-        cuon.setBorder(null);
-        cuon.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        cuon.getViewport().setBackground(MauUngDung.NEN_KEM);
-        cuon.getVerticalScrollBar().setUnitIncrement(16);
-        return cuon;
-    }
-
     private JPanel taoThe(String tieuDe, Component phaiTieuDe, Component... cac) {
         BoGocPanel the = new BoGocPanel(12, MauUngDung.THE_NEN, true);
         the.setLayout(new BorderLayout(0, 10));
@@ -741,67 +658,6 @@ public final class LapPhieuSpaPanel extends CoSoPanel {
         }
         the.add(than, BorderLayout.CENTER);
         return the;
-    }
-
-    private static JPanel hangBieuMau(String tieuDe, Component... cac) {
-        JPanel p = new JPanel(new GridBagLayout());
-        p.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(2, 0, 2, 8);
-        g.anchor = GridBagConstraints.WEST;
-        JLabel nhan = new JLabel(tieuDe);
-        nhan.setFont(MauUngDung.taoPhongChu(Font.BOLD, 12));
-        nhan.setForeground(MauUngDung.VAN_BAN_TOI);
-        nhan.setPreferredSize(new Dimension(96, 30));
-        p.add(nhan, g);
-
-        JPanel phai = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        phai.setOpaque(false);
-        for (Component c : cac) {
-            phai.add(c);
-        }
-        g.gridx = 1;
-        g.weightx = 1;
-        g.fill = GridBagConstraints.HORIZONTAL;
-        p.add(phai, g);
-        return p;
-    }
-
-    private static JPanel hangBieuMauRong(String tieuDe, Component noiDung) {
-        JPanel p = new JPanel(new BorderLayout(8, 0));
-        p.setOpaque(false);
-        JLabel nhan = new JLabel(tieuDe);
-        nhan.setFont(MauUngDung.taoPhongChu(Font.BOLD, 12));
-        nhan.setForeground(MauUngDung.VAN_BAN_TOI);
-        nhan.setPreferredSize(new Dimension(96, 30));
-        p.add(nhan, BorderLayout.WEST);
-        p.add(noiDung, BorderLayout.CENTER);
-        return p;
-    }
-
-    private static JScrollPane taoOChuCuon(JTextArea oNhap, int soDong, int chieuCao) {
-        oNhap.setFont(MauUngDung.taoPhongChu(Font.PLAIN, 13));
-        oNhap.setBorder(BorderFactory.createEmptyBorder(4, 6, 4, 6));
-        oNhap.setLineWrap(true);
-        oNhap.setWrapStyleWord(true);
-        oNhap.setRows(soDong);
-        JScrollPane cuon = new JScrollPane(oNhap);
-        cuon.setPreferredSize(new Dimension(320, chieuCao));
-        return cuon;
-    }
-
-    private static JLabel nhanNho(String vanBan) {
-        JLabel l = new JLabel(vanBan);
-        l.setFont(MauUngDung.taoPhongChu(Font.BOLD, 12));
-        l.setForeground(MauUngDung.VAN_BAN_TOI);
-        return l;
-    }
-
-    private static JLabel goiY(String noiDung) {
-        JLabel l = new JLabel(noiDung);
-        l.setFont(MauUngDung.taoPhongChu(Font.ITALIC, 11));
-        l.setForeground(MauUngDung.VAN_BAN_XAM);
-        return l;
     }
 
     // 4. DỊCH VỤ, BẢNG GIÁ & TẠM TÍNH

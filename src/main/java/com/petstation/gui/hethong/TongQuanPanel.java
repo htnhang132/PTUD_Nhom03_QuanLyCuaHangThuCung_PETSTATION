@@ -80,6 +80,21 @@ public final class TongQuanPanel extends CoSoPanel {
                 }
             };
 
+    private final BoLangNgheSuKien<CaThuNganService> boLangNgheCa =
+            ca -> {
+                Runnable capNhat =
+                        () -> {
+                            if (isShowing()) {
+                                lamMoi();
+                            }
+                        };
+                if (SwingUtilities.isEventDispatchThread()) {
+                    capNhat.run();
+                } else {
+                    SwingUtilities.invokeLater(capNhat);
+                }
+            };
+
     public TongQuanPanel(
             Consumer<MaManHinh> boDieuHuong,
             Predicate<MaManHinh> coTheTruyCap,
@@ -126,21 +141,6 @@ public final class TongQuanPanel extends CoSoPanel {
         add(khungGiua, BorderLayout.CENTER);
         lamMoi();
     }
-
-    private final BoLangNgheSuKien<CaThuNganService> boLangNgheCa =
-            ca -> {
-                Runnable capNhat =
-                        () -> {
-                            if (isShowing()) {
-                                lamMoi();
-                            }
-                        };
-                if (SwingUtilities.isEventDispatchThread()) {
-                    capNhat.run();
-                } else {
-                    SwingUtilities.invokeLater(capNhat);
-                }
-            };
 
     @Override
     public void addNotify() {

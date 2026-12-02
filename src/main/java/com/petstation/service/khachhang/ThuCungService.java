@@ -15,13 +15,13 @@ import java.util.Objects;
 public final class ThuCungService {
     private static final ThuCungService MAC_DINH = new ThuCungService();
 
-    public static ThuCungService macDinh() {
-        return MAC_DINH;
-    }
-
     private final ThuCungDAO thuCungDAO;
     private final DanhMucService danhMucService;
     private final PhienDangNhapService phienService;
+
+    public static ThuCungService macDinh() {
+        return MAC_DINH;
+    }
 
     public ThuCungService() {
         this(new ThuCungDAOImpl(), DanhMucService.macDinh(), PhienDangNhapService.macDinh());

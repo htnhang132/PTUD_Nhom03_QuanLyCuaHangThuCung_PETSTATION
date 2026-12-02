@@ -59,6 +59,8 @@ public abstract class BangNghiepVuPanel extends CoSoPanel {
 
     private final JLabel nhanSoLuong = new JLabel();
 
+    private int phienTaiLai;
+
     protected final LoaiNghiepVu layKieuNghiepVu() {
         return kieuNghiepVu;
     }
@@ -370,8 +372,6 @@ public abstract class BangNghiepVuPanel extends CoSoPanel {
     protected void sauKhiTaiLai() {}
 
     protected void datLaiBoLoc() {}
-
-    private int phienTaiLai;
 
     protected void taiLaiNen() {
         if (!DieuKienTaiDuLieu.coTheTachLuong()) {

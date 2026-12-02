@@ -28,13 +28,13 @@ import java.util.Optional;
 public final class DanhMucService {
     private static final DanhMucService MAC_DINH = new DanhMucService();
 
-    public static DanhMucService macDinh() {
-        return MAC_DINH;
-    }
-
     private final DanhMucDAO danhMucDAO;
     private final PhienDangNhapService phienDangNhapService;
     private final NhatKyHeThongService nhatKyHeThongService;
+
+    public static DanhMucService macDinh() {
+        return MAC_DINH;
+    }
 
     public DanhMucService() {
         this(new DanhMucDAOImpl(), PhienDangNhapService.macDinh(), NhatKyHeThongService.macDinh());

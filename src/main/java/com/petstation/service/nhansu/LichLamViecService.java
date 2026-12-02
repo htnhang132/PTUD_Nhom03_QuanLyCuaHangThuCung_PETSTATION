@@ -36,6 +36,10 @@ public final class LichLamViecService {
 
     public static final String[] CA_LAM_VIEC_CAC_THOI_GIAN = {"07:30 – 14:30", "14:30 – 21:30"};
 
+    public static final int[] NHO_NHAT_NHAN_VIEN = {2, 2};
+
+    private static final String[] CAC_MA = {"CA01", "CA02"};
+
     public static LocalTime layGioBatDauCa(int caLamViec) {
         if (caLamViec >= 0 && caLamViec < CA_LAM_VIEC_CAC_THOI_GIAN.length) {
             String khoang = CA_LAM_VIEC_CAC_THOI_GIAN[caLamViec];
@@ -54,10 +58,6 @@ public final class LichLamViecService {
         }
         return caLamViec == 0 ? LocalTime.of(7, 30) : LocalTime.of(14, 30);
     }
-
-    public static final int[] NHO_NHAT_NHAN_VIEN = {2, 2};
-
-    private static final String[] CAC_MA = {"CA01", "CA02"};
 
     public static final class Muc {
         private final LocalDate ngay;

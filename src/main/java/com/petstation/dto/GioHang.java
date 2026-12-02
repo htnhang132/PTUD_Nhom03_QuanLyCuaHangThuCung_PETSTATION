@@ -101,6 +101,42 @@ public final class GioHang {
 
     private final ChinhSach chinhSach;
 
+    private final NguCanhQuyTrinh quyTrinh = new NguCanhQuyTrinh();
+
+    private final List<DongHang> cacDong = new ArrayList<>();
+    private final List<Consumer<GioHang>> cacBoLangNghe = new CopyOnWriteArrayList<>();
+    private volatile boolean dangGhiThanhToan;
+
+    private int giamGiaPhanTram;
+
+    private String maVoucher = "";
+
+    private String maKhachHang = "";
+
+    private String tenKhachHang = "";
+
+    private long khachHangDiem;
+
+    private long diemDaDung;
+
+    private long giaTriVoucher;
+
+    private BienLai bienLaiCuoi;
+
+    private String khoaThanhToan =
+            "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+
+    private String maHoaDonDuKien;
+
+    private String kieuNguon = "";
+
+    private String maNguon = "";
+
+    private String ghiChu = "";
+
+    private YeuCauDoiHang doiHang;
+    private String xacNhanNhanTien = "";
+
     public GioHang(ChinhSach chinhSach) {
         this.chinhSach = Objects.requireNonNull(chinhSach);
     }
@@ -354,15 +390,9 @@ public final class GioHang {
         }
     }
 
-    private final NguCanhQuyTrinh quyTrinh = new NguCanhQuyTrinh();
-
     public NguCanhQuyTrinh getQuyTrinh() {
         return quyTrinh;
     }
-
-    private final List<DongHang> cacDong = new ArrayList<>();
-    private final List<Consumer<GioHang>> cacBoLangNghe = new CopyOnWriteArrayList<>();
-    private volatile boolean dangGhiThanhToan;
 
     public void themBoLangNghe(Consumer<GioHang> boLangNghe) {
         if (boLangNghe != null && !cacBoLangNghe.contains(boLangNghe)) {
@@ -388,33 +418,6 @@ public final class GioHang {
     public boolean isDangGhiThanhToan() {
         return dangGhiThanhToan;
     }
-
-    private int giamGiaPhanTram;
-
-    private String maVoucher = "";
-
-    private String maKhachHang = "";
-
-    private String tenKhachHang = "";
-
-    private long khachHangDiem;
-
-    private long diemDaDung;
-
-    private long giaTriVoucher;
-
-    private BienLai bienLaiCuoi;
-
-    private String khoaThanhToan =
-            "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-
-    private String maHoaDonDuKien;
-
-    private String kieuNguon = "";
-
-    private String maNguon = "";
-
-    private String ghiChu = "";
 
     public static class YeuCauDoiHang implements Serializable {
         private static final long serialVersionUID = 1L;
@@ -448,9 +451,6 @@ public final class GioHang {
             return giaTriDuocDoi;
         }
     }
-
-    private YeuCauDoiHang doiHang;
-    private String xacNhanNhanTien = "";
 
     private String taoKhoaNhanTien(PhuongThuc pt) {
         return pt + "|" + khoaThanhToan + "|" + tinhTong() + "|" + maVoucher;

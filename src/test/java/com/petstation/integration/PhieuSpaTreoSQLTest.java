@@ -21,6 +21,7 @@ import com.petstation.model.spa.GoiDichVuSpa;
 import com.petstation.model.spa.PhieuSpaTreo;
 import com.petstation.service.hethong.PhienDangNhapService;
 import com.petstation.service.spa.PhieuSpaTreoService;
+import com.petstation.support.DongThongBaoKiemThu;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,7 @@ class PhieuSpaTreoSQLTest {
                         throw new HoanTac();
                     });
         } catch (HoanTac duKien) {
+            // Hoàn tác cả tình huống thành công để không giữ lại dữ liệu kiểm thử.
         } finally {
             PhienDangNhapService.macDinh().datPhienDangNhap(null);
         }
@@ -227,7 +229,7 @@ class PhieuSpaTreoSQLTest {
 
     @Test
     void moLaiFormGiuLuaChonVaNoiDung() throws Exception {
-        try (var thongBao = new com.petstation.gui.DongThongBaoKiemThu()) {
+        try (var thongBao = new DongThongBaoKiemThu()) {
             SwingUtilities.invokeAndWait(
                     () ->
                             tinhHuong(

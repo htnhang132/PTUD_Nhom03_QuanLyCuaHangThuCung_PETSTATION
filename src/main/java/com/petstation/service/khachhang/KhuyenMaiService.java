@@ -16,12 +16,12 @@ import java.util.Objects;
 public final class KhuyenMaiService {
     private static final KhuyenMaiService MAC_DINH = new KhuyenMaiService();
 
+    private final ChuongTrinhKhuyenMaiDAO khuyenMaiDAO;
+    private final DanhMucService danhMucService;
+
     public static KhuyenMaiService macDinh() {
         return MAC_DINH;
     }
-
-    private final ChuongTrinhKhuyenMaiDAO khuyenMaiDAO;
-    private final DanhMucService danhMucService;
 
     public KhuyenMaiService() {
         this(new ChuongTrinhKhuyenMaiDAOImpl(), DanhMucService.macDinh());

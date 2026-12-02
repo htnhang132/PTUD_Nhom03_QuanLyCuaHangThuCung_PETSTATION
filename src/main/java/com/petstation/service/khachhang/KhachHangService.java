@@ -17,12 +17,12 @@ import java.util.Optional;
 public final class KhachHangService {
     private static final KhachHangService MAC_DINH = new KhachHangService();
 
+    private final KhachHangDAO khachHangDAO;
+    private final DanhMucService danhMucService;
+
     public static KhachHangService macDinh() {
         return MAC_DINH;
     }
-
-    private final KhachHangDAO khachHangDAO;
-    private final DanhMucService danhMucService;
 
     public KhachHangService() {
         this.khachHangDAO = null;

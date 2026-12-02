@@ -15,15 +15,6 @@ public final class DinhDang {
     private static final NumberFormat DINH_DANG_TIEN =
             NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
 
-    /** Đọc đúng định dạng dd/MM/uuuu; giữ null cho dữ liệu không hợp lệ của bộ lọc danh mục. */
-    public static LocalDate docNgayChuanHoacNull(Object giaTri) {
-        try {
-            return LocalDate.parse(String.valueOf(giaTri), NGAY_CHUAN);
-        } catch (DateTimeParseException loi) {
-            return null;
-        }
-    }
-
     public static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public static final DateTimeFormatter NGAY_U = DateTimeFormatter.ofPattern("dd/MM/uuuu");
@@ -91,6 +82,15 @@ public final class DinhDang {
 
     public static final DateTimeFormatter THU_NGAN_VI =
             DateTimeFormatter.ofPattern("EEE dd/MM", Locale.forLanguageTag("vi"));
+
+    /** Đọc đúng định dạng dd/MM/uuuu; giữ null cho dữ liệu không hợp lệ của bộ lọc danh mục. */
+    public static LocalDate docNgayChuanHoacNull(Object giaTri) {
+        try {
+            return LocalDate.parse(String.valueOf(giaTri), NGAY_CHUAN);
+        } catch (DateTimeParseException loi) {
+            return null;
+        }
+    }
 
     private DinhDang() {}
 

@@ -108,6 +108,7 @@ class DonDoiTreoSQLTest {
                         throw new HoanTac();
                     });
         } catch (HoanTac duKien) {
+            // Hoàn tác cả tình huống thành công để không giữ lại dữ liệu kiểm thử.
         } finally {
             PhienDangNhapService.macDinh().datPhienDangNhap(null);
         }

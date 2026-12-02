@@ -57,6 +57,114 @@ public final class DinhDangBang {
     private static final String CO_DA_GAN_SU_KIEN_TIEU_DE = "petstation.tieuDeDaGan";
     private static final String CO_CHO_CAN_CHINH_COT = "petstation.choCanChinhCot";
 
+    private static final List<String> TU_KHOA_COT_DAI =
+            List.of(
+                    "tên",
+                    "sản phẩm",
+                    "hàng hóa",
+                    "khách hàng",
+                    "chủ nuôi",
+                    "dịch vụ",
+                    "vắc-xin",
+                    "cân nặng",
+                    "loại",
+                    "thú cưng",
+                    "nhân viên",
+                    "thu ngân",
+                    "người",
+                    "nhà cung cấp",
+                    "ghi chú",
+                    "mô tả",
+                    "lý do",
+                    "nội dung",
+                    "hành động",
+                    "địa chỉ",
+                    "bảng giá",
+                    "điều khoản",
+                    "chương trình");
+
+    private static final Comparator<Object> SO_SANH_O_GIA_TRI =
+            (a, b) -> {
+                if (a == null && b == null) return 0;
+                if (a == null) return -1;
+                if (b == null) return 1;
+                Long tgA = docMocThoiGian(a);
+                Long tgB = docMocThoiGian(b);
+                if (tgA != null && tgB != null) return Long.compare(tgA, tgB);
+                Double soA = docSoThuc(a);
+                Double soB = docSoThuc(b);
+                if (soA != null && soB != null) return Double.compare(soA, soB);
+                return a.toString().compareToIgnoreCase(b.toString());
+            };
+
+    private static final Map<String, String> TEN_TRANG_THAI =
+            Map.ofEntries(
+                    Map.entry("DA_THANH_TOAN", "Đã thanh toán"),
+                    Map.entry("CHO_THANH_TOAN", "Chờ thanh toán"),
+                    Map.entry("GIO_TREO", "Giỏ treo"),
+                    Map.entry("DA_XAC_NHAN", "Đã xác nhận"),
+                    Map.entry("DA_HEN", "Đã xác nhận"),
+                    Map.entry("TIEP_NHAN", "Tiếp nhận"),
+                    Map.entry("DA_TIEP_NHAN", "Tiếp nhận"),
+                    Map.entry("DANG_THUC_HIEN", "Đang thực hiện"),
+                    Map.entry("HOAN_TAT", "Hoàn tất"),
+                    Map.entry("HOAN_THANH", "Hoàn tất"),
+                    Map.entry("DA_HUY", "Đã hủy"),
+                    Map.entry("KHONG_DEN", "Không đến"),
+                    Map.entry("DA_DAT", "Đã đặt"),
+                    Map.entry("DANG_O", "Đang ở"),
+                    Map.entry("DA_NHAN", "Đang ở"),
+                    Map.entry("DA_TRA_PHONG", "Đã trả phòng"),
+                    Map.entry("TIEN_MAT", "Tiền mặt"),
+                    Map.entry("CHUYEN_KHOAN", "Chuyển khoản"),
+                    Map.entry("THE_NGAN_HANG", "Thẻ"),
+                    Map.entry("THE", "Thẻ"),
+                    Map.entry("QUET_THE", "Thẻ"),
+                    Map.entry("DIEM_TICH_LUY", "Điểm tích lũy"),
+                    Map.entry("TRONG", "Trống"),
+                    Map.entry("KHA_DUNG", "Trống"),
+                    Map.entry("CO_THU", "Có thú"),
+                    Map.entry("DANG_DON", "Đang dọn"),
+                    Map.entry("BAO_TRI", "Bảo trì"),
+                    Map.entry("HOAT_DONG", "Đang hoạt động"),
+                    Map.entry("DANG_HOAT_DONG", "Đang hoạt động"),
+                    Map.entry("TAM_KHOA", "Tạm khóa"),
+                    Map.entry("NGUNG_HOAT_DONG", "Ngừng hoạt động"),
+                    Map.entry("DANG_BAN", "Đang kinh doanh"),
+                    Map.entry("NGUNG_BAN", "Ngừng kinh doanh"),
+                    Map.entry("SAN_SANG", "Sẵn sàng"),
+                    Map.entry("CHO_XUAT", "Chờ xuất"),
+                    Map.entry("DA_XUAT", "Đã xuất"),
+                    Map.entry("CHO_NHAP", "Chờ nhập"),
+                    Map.entry("DA_NHAP", "Đã nhập"),
+                    Map.entry("XUAT_HUY", "Xuất hủy"),
+                    Map.entry("DANG_KIEM", "Đang kiểm kê"),
+                    Map.entry("DA_KIEM", "Đã kiểm kê"),
+                    Map.entry("DA_DOI_SOAT", "Đã đối soát"),
+                    Map.entry("HET_HANG", "Hết hàng"),
+                    Map.entry("CON_HANG", "Còn hàng"),
+                    Map.entry("DA_CAP_NHAT", "Đã cập nhật"),
+                    Map.entry("CHO_DUYET", "Chờ duyệt"),
+                    Map.entry("DA_DUYET", "Đã duyệt"),
+                    Map.entry("TU_CHOI", "Từ chối"),
+                    Map.entry("CAN_THEM_THONG_TIN", "Cần thêm thông tin"),
+                    Map.entry("CHO_XU_LY", "Chờ xử lý"),
+                    Map.entry("DANG_XU_LY", "Đang xử lý"),
+                    Map.entry("DANG_MO", "Đang mở"),
+                    Map.entry("DA_KHOA", "Đã khóa"),
+                    Map.entry("DA_BAN_GIAO", "Đã bàn giao"),
+                    Map.entry("CON_HAN", "Còn hạn"),
+                    Map.entry("HET_HAN", "Hết hạn"),
+                    Map.entry("DA_DUNG", "Lượt đã dùng"),
+                    Map.entry("DANG_HOP_TAC", "Đang hợp tác"),
+                    Map.entry("NGUNG_HOP_TAC", "Ngừng hợp tác"),
+                    Map.entry("DOI_HANG", "Đổi hàng"),
+                    Map.entry("TRA_HANG", "Trả hàng"),
+                    Map.entry("DA_HOAN", "Trả hàng"),
+                    Map.entry("DI_LAM", "Đi làm"),
+                    Map.entry("NGHI_PHEP", "Nghỉ phép"),
+                    Map.entry("DA_GHI_SO", "Đã ghi sổ"));
+
     private DinhDangBang() {}
 
     // 2. RENDERER & CẤU HÌNH BẢNG
@@ -274,32 +382,6 @@ public final class DinhDangBang {
         resize.run();
     }
 
-    private static final List<String> TU_KHOA_COT_DAI =
-            List.of(
-                    "tên",
-                    "sản phẩm",
-                    "hàng hóa",
-                    "khách hàng",
-                    "chủ nuôi",
-                    "dịch vụ",
-                    "vắc-xin",
-                    "cân nặng",
-                    "loại",
-                    "thú cưng",
-                    "nhân viên",
-                    "thu ngân",
-                    "người",
-                    "nhà cung cấp",
-                    "ghi chú",
-                    "mô tả",
-                    "lý do",
-                    "nội dung",
-                    "hành động",
-                    "địa chỉ",
-                    "bảng giá",
-                    "điều khoản",
-                    "chương trình");
-
     // 3. CĂN CHỈNH ĐỘ RỘNG CỘT
 
     public static void canChinhDoRongCot(JTable bangBang) {
@@ -480,20 +562,6 @@ public final class DinhDangBang {
                         + " đơn|chiết khấu|voucher|hoàn trả|lợi nhuận|thành tiền).*");
     }
 
-    private static final Comparator<Object> SO_SANH_O_GIA_TRI =
-            (a, b) -> {
-                if (a == null && b == null) return 0;
-                if (a == null) return -1;
-                if (b == null) return 1;
-                Long tgA = docMocThoiGian(a);
-                Long tgB = docMocThoiGian(b);
-                if (tgA != null && tgB != null) return Long.compare(tgA, tgB);
-                Double soA = docSoThuc(a);
-                Double soB = docSoThuc(b);
-                if (soA != null && soB != null) return Double.compare(soA, soB);
-                return a.toString().compareToIgnoreCase(b.toString());
-            };
-
     // 4. SẮP XẾP & XUẤT DỮ LIỆU BẢNG
 
     private static void cauHinhSapXepBang(JTable bangBang) {
@@ -605,74 +673,6 @@ public final class DinhDangBang {
         String daDich = tenTrangThai(goc);
         return daDich != null ? daDich : goc;
     }
-
-    private static final Map<String, String> TEN_TRANG_THAI =
-            Map.ofEntries(
-                    Map.entry("DA_THANH_TOAN", "Đã thanh toán"),
-                    Map.entry("CHO_THANH_TOAN", "Chờ thanh toán"),
-                    Map.entry("GIO_TREO", "Giỏ treo"),
-                    Map.entry("DA_XAC_NHAN", "Đã xác nhận"),
-                    Map.entry("DA_HEN", "Đã xác nhận"),
-                    Map.entry("TIEP_NHAN", "Tiếp nhận"),
-                    Map.entry("DA_TIEP_NHAN", "Tiếp nhận"),
-                    Map.entry("DANG_THUC_HIEN", "Đang thực hiện"),
-                    Map.entry("HOAN_TAT", "Hoàn tất"),
-                    Map.entry("HOAN_THANH", "Hoàn tất"),
-                    Map.entry("DA_HUY", "Đã hủy"),
-                    Map.entry("KHONG_DEN", "Không đến"),
-                    Map.entry("DA_DAT", "Đã đặt"),
-                    Map.entry("DANG_O", "Đang ở"),
-                    Map.entry("DA_NHAN", "Đang ở"),
-                    Map.entry("DA_TRA_PHONG", "Đã trả phòng"),
-                    Map.entry("TIEN_MAT", "Tiền mặt"),
-                    Map.entry("CHUYEN_KHOAN", "Chuyển khoản"),
-                    Map.entry("THE_NGAN_HANG", "Thẻ"),
-                    Map.entry("THE", "Thẻ"),
-                    Map.entry("QUET_THE", "Thẻ"),
-                    Map.entry("DIEM_TICH_LUY", "Điểm tích lũy"),
-                    Map.entry("TRONG", "Trống"),
-                    Map.entry("KHA_DUNG", "Trống"),
-                    Map.entry("CO_THU", "Có thú"),
-                    Map.entry("DANG_DON", "Đang dọn"),
-                    Map.entry("BAO_TRI", "Bảo trì"),
-                    Map.entry("HOAT_DONG", "Đang hoạt động"),
-                    Map.entry("DANG_HOAT_DONG", "Đang hoạt động"),
-                    Map.entry("TAM_KHOA", "Tạm khóa"),
-                    Map.entry("NGUNG_HOAT_DONG", "Ngừng hoạt động"),
-                    Map.entry("DANG_BAN", "Đang kinh doanh"),
-                    Map.entry("NGUNG_BAN", "Ngừng kinh doanh"),
-                    Map.entry("SAN_SANG", "Sẵn sàng"),
-                    Map.entry("CHO_XUAT", "Chờ xuất"),
-                    Map.entry("DA_XUAT", "Đã xuất"),
-                    Map.entry("CHO_NHAP", "Chờ nhập"),
-                    Map.entry("DA_NHAP", "Đã nhập"),
-                    Map.entry("XUAT_HUY", "Xuất hủy"),
-                    Map.entry("DANG_KIEM", "Đang kiểm kê"),
-                    Map.entry("DA_KIEM", "Đã kiểm kê"),
-                    Map.entry("DA_DOI_SOAT", "Đã đối soát"),
-                    Map.entry("HET_HANG", "Hết hàng"),
-                    Map.entry("CON_HANG", "Còn hàng"),
-                    Map.entry("DA_CAP_NHAT", "Đã cập nhật"),
-                    Map.entry("CHO_DUYET", "Chờ duyệt"),
-                    Map.entry("DA_DUYET", "Đã duyệt"),
-                    Map.entry("TU_CHOI", "Từ chối"),
-                    Map.entry("CAN_THEM_THONG_TIN", "Cần thêm thông tin"),
-                    Map.entry("CHO_XU_LY", "Chờ xử lý"),
-                    Map.entry("DANG_XU_LY", "Đang xử lý"),
-                    Map.entry("DANG_MO", "Đang mở"),
-                    Map.entry("DA_KHOA", "Đã khóa"),
-                    Map.entry("DA_BAN_GIAO", "Đã bàn giao"),
-                    Map.entry("CON_HAN", "Còn hạn"),
-                    Map.entry("HET_HAN", "Hết hạn"),
-                    Map.entry("DA_DUNG", "Lượt đã dùng"),
-                    Map.entry("DANG_HOP_TAC", "Đang hợp tác"),
-                    Map.entry("NGUNG_HOP_TAC", "Ngừng hợp tác"),
-                    Map.entry("DOI_HANG", "Đổi hàng"),
-                    Map.entry("TRA_HANG", "Trả hàng"),
-                    Map.entry("DA_HOAN", "Trả hàng"),
-                    Map.entry("DI_LAM", "Đi làm"),
-                    Map.entry("NGHI_PHEP", "Nghỉ phép"),
-                    Map.entry("DA_GHI_SO", "Đã ghi sổ"));
 
     // 5. NHÃN TRẠNG THÁI & TIỆN ÍCH TABLE MODEL
 

@@ -5,42 +5,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
-import java.sql.Connection;
-import java.sql.Savepoint;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public class ThaoTacSQLTest {
+class ThaoTacSQLTest {
     @Test
     void loiThongBaoSauCommitKhongChanThongBaoKeTiep() {
-        java.util.concurrent.atomic.AtomicInteger soLan =
-                new java.util.concurrent.atomic.AtomicInteger();
+        AtomicInteger soLan = new AtomicInteger();
         ThaoTacSQL.chaySauCommit(
-                java.util.List.of(
+                List.of(
                         () -> {
                             throw new IllegalStateException("notification failure");
                         },
                         soLan::incrementAndGet));
         assertThat(soLan.get()).isEqualTo(1);
-    }
-
-    public static AutoCloseable chayTrongKetNoiGia() {
-        Savepoint diemLuuGia =
-                (Savepoint)
-                        Proxy.newProxyInstance(
-                                Savepoint.class.getClassLoader(),
-                                new Class<?>[] {Savepoint.class},
-                                (proxy, method, args) -> null);
-        Connection ketNoiGia =
-                (Connection)
-                        Proxy.newProxyInstance(
-                                Connection.class.getClassLoader(),
-                                new Class<?>[] {Connection.class},
-                                (proxy, method, args) -> {
-                                    if ("setSavepoint".equals(method.getName())) return diemLuuGia;
-                                    return null;
-                                });
-        ThaoTacSQL.ganKetNoiHienTai(ketNoiGia);
-        return () -> ThaoTacSQL.ganKetNoiHienTai(null);
     }
 
     @Test

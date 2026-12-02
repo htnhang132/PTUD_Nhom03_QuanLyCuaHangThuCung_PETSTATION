@@ -100,7 +100,7 @@ class KienTrucPhanTangTest {
         List<String> tienToCam =
                 List.of("com.petstation.", "java.util.", "java.time.", "javax.swing.");
         List<String> viPham = new ArrayList<>();
-        try (var files = Files.walk(nguon)) {
+        try (var files = Files.walk(Path.of("src"))) {
             for (Path file : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 List<String> dong = Files.readAllLines(file);
                 for (int i = 0; i < dong.size(); i++) {
@@ -279,7 +279,7 @@ class KienTrucPhanTangTest {
     @Test
     void khongCoImportSaoHoacImportKhongDung() throws Exception {
         List<String> viPham = new ArrayList<>();
-        try (var luong = Files.walk(nguon)) {
+        try (var luong = Files.walk(Path.of("src"))) {
             for (Path file : luong.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String tho = Files.readString(file);
                 String sach = xoaChuoiVaChuThich(tho);
@@ -312,7 +312,7 @@ class KienTrucPhanTangTest {
             }
         }
         assertThat(viPham)
-                .as("Không dùng import * và không để import thừa trong src/main")
+                .as("Không dùng import * và không để import thừa trong mã chính và test")
                 .isEmpty();
     }
 

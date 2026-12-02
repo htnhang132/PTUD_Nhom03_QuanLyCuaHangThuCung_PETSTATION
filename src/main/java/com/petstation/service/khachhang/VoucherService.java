@@ -15,12 +15,12 @@ import java.util.Objects;
 public final class VoucherService {
     private static final VoucherService MAC_DINH = new VoucherService();
 
+    private final VoucherDAO voucherDAO;
+    private final DanhMucService danhMucService;
+
     public static VoucherService macDinh() {
         return MAC_DINH;
     }
-
-    private final VoucherDAO voucherDAO;
-    private final DanhMucService danhMucService;
 
     public VoucherService() {
         this(new VoucherDAOImpl(), DanhMucService.macDinh());

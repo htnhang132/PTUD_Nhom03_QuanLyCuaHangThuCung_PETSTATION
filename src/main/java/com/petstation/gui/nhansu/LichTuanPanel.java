@@ -9,7 +9,6 @@ import com.petstation.gui.chung.NutDinhDang;
 import com.petstation.gui.chung.TacVuNen;
 import com.petstation.gui.chung.ThanhDanhSach;
 import com.petstation.gui.chung.thanhphan.BoChonNgay;
-import com.petstation.gui.chung.thanhphan.DinhDangBang;
 import com.petstation.gui.chung.thanhphan.XuatExcelDialog;
 import com.petstation.service.chung.BoLangNgheSuKien;
 import com.petstation.service.chung.DanhMucService;
@@ -53,11 +52,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -73,13 +70,11 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
-import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableRowSorter;
 
 public class LichTuanPanel extends CoSoPanel {
     // 1. HẰNG SỐ & CẤU TRÚC DỮ LIỆU
@@ -154,23 +149,14 @@ public class LichTuanPanel extends CoSoPanel {
         }
     }
 
-    private static final class DuLieuPhanCa {
-        final List<Object[]> dsNhanVien;
-        final List<Muc> lichTuan;
-        final Map<String, Integer> gioTuanTheoNv;
-        final int gioToiDaTuan;
-
-        DuLieuPhanCa(
-                List<Object[]> dsNhanVien,
-                List<Muc> lichTuan,
-                Map<String, Integer> gioTuanTheoNv,
-                int gioToiDaTuan) {
-            this.dsNhanVien = dsNhanVien;
-            this.lichTuan = lichTuan;
-            this.gioTuanTheoNv = gioTuanTheoNv;
-            this.gioToiDaTuan = gioToiDaTuan;
-        }
-    }
+    private final BoLangNgheSuKien<String> boLangNgheLich =
+            suKien ->
+                    SwingUtilities.invokeLater(
+                            () -> {
+                                if (isShowing()
+                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
+                                    dungLai();
+                            });
 
     // 3. HÀM KHỞI TẠO & VÒNG ĐỜI PANEL
 
@@ -201,15 +187,6 @@ public class LichTuanPanel extends CoSoPanel {
         add(taoChuGiai(), BorderLayout.SOUTH);
         dungLai();
     }
-
-    private final BoLangNgheSuKien<String> boLangNgheLich =
-            suKien ->
-                    SwingUtilities.invokeLater(
-                            () -> {
-                                if (isShowing()
-                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
-                                    dungLai();
-                            });
 
     @Override
     public void addNotify() {
@@ -781,49 +758,12 @@ public class LichTuanPanel extends CoSoPanel {
                     Map<String, Integer> gioTuanTheoNv =
                             LichLamViecService.macDinh().tinhGioTatCaTrongTuan(tuan);
                     int gioToiDaTuan = docGioSoCauHinh("SO_GIO_TOI_DA_MOI_TUAN", 40, 7);
-                    return new DuLieuPhanCa(dsNv, lichTuan, gioTuanTheoNv, gioToiDaTuan);
+                    return new PhanCaDialog.DuLieuPhanCa(
+                            dsNv, lichTuan, gioTuanTheoNv, gioToiDaTuan);
                 },
                 () -> setCursor(Cursor.getDefaultCursor()),
-                duLieu -> hienHopThoaiPhanCa(ngay, caLamViec, duLieu),
+                duLieu -> new PhanCaDialog(this, this::dungLai).hienThi(ngay, caLamViec, duLieu),
                 loi -> TacVuNen.baoLoi(this, loi));
-    }
-
-    private void hienHopThoaiPhanCa(LocalDate ngay, int caLamViec, DuLieuPhanCa duLieu) {
-        Window owner = SwingUtilities.getWindowAncestor(this);
-        JDialog dlg =
-                new JDialog(
-                        owner,
-                        "Phân ca: "
-                                + LichLamViecService.CAC_CA_LAM_VIEC[caLamViec]
-                                + " ("
-                                + LichLamViecService.CA_LAM_VIEC_CAC_THOI_GIAN[caLamViec]
-                                + ") - Ngày "
-                                + ngay.format(DinhDang.NGAY_CHUAN),
-                        Dialog.ModalityType.APPLICATION_MODAL);
-        dlg.setLayout(new BorderLayout(0, 10));
-        dangKyPhimTatHuyDialog(dlg);
-        List<Muc> hienCo =
-                new ArrayList<>(
-                        duLieu.lichTuan.stream()
-                                .filter(
-                                        m ->
-                                                m.layNgay().equals(ngay)
-                                                        && m.layCaLamViec() == caLamViec)
-                                .toList());
-        Set<String> maHienCo = new HashSet<>();
-        for (Muc m : hienCo) if (!m.kiemTraNghiPhep()) maHienCo.add(m.layMaNhanVien());
-        DefaultTableModel model = taoMoHinhPhanCa(ngay, caLamViec, maHienCo, duLieu);
-        JTable table = taoBangPhanCa(model);
-        table.setPreferredScrollableViewportSize(new Dimension(640, 320));
-        TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
-        table.setRowSorter(sorter);
-        JPanel khungDuoiChinh = taoChanTrangPhanCa(dlg, ngay, caLamViec, hienCo, maHienCo, model);
-        dlg.add(taoBoLocPhanCa(sorter), BorderLayout.NORTH);
-        dlg.add(new JScrollPane(table), BorderLayout.CENTER);
-        dlg.add(khungDuoiChinh, BorderLayout.SOUTH);
-        HopThoai.canChinhKichThuocVuaManHinh(dlg, 660, 420);
-        HopThoai.chuanHoaCuaSo(dlg, owner);
-        dlg.setVisible(true);
     }
 
     private static int docGioSoCauHinh(String khoa, int macDinh, int toiThieu) {
@@ -839,269 +779,6 @@ public class LichTuanPanel extends CoSoPanel {
                     macDinh);
             return macDinh;
         }
-    }
-
-    private DefaultTableModel taoMoHinhPhanCa(
-            LocalDate ngay, int caLamViec, Set<String> maHienCo, DuLieuPhanCa duLieu) {
-        String[] columns = {
-            "Chọn", "Mã NV", "Họ tên", "Chức vụ", "Giờ tuần này", "Trạng thái / Ghi chú"
-        };
-        DefaultTableModel model =
-                new DefaultTableModel(columns, 0) {
-                    @Override
-                    public Class<?> getColumnClass(int col) {
-                        return col == 0 ? Boolean.class : String.class;
-                    }
-
-                    @Override
-                    public boolean isCellEditable(int row, int col) {
-                        return col == 0;
-                    }
-                };
-        for (Object[] nv : duLieu.dsNhanVien) {
-            if ("Nghỉ việc".equals(String.valueOf(nv[6]))) continue;
-            String ma = String.valueOf(nv[0]);
-            String chucVu = String.valueOf(nv[4]).toLowerCase();
-            if (!maHienCo.contains(ma)
-                    && (chucVu.contains("trưởng") || chucVu.contains("quản lý"))) {
-                continue;
-            }
-            int gioTuan = duLieu.gioTuanTheoNv.getOrDefault(ma, 0);
-            boolean daCoTrongCa = maHienCo.contains(ma);
-            String canhBao =
-                    xacDinhCanhBaoPhanCa(
-                            ngay,
-                            caLamViec,
-                            ma,
-                            daCoTrongCa,
-                            gioTuan,
-                            duLieu.gioToiDaTuan,
-                            duLieu.lichTuan);
-            model.addRow(
-                    new Object[] {
-                        daCoTrongCa,
-                        ma,
-                        String.valueOf(nv[1]),
-                        String.valueOf(nv[4]),
-                        gioTuan + " giờ",
-                        canhBao
-                    });
-        }
-        return model;
-    }
-
-    private static String xacDinhCanhBaoPhanCa(
-            LocalDate ngay,
-            int caLamViec,
-            String ma,
-            boolean daCoTrongCa,
-            int gioTuan,
-            int gioToiDaTuan,
-            List<Muc> lichTuan) {
-        for (Muc m : lichTuan) {
-            if (!m.layNgay().equals(ngay) || !m.layMaNhanVien().equals(ma)) continue;
-            if (m.kiemTraNghiPhep()) return "[!] Đang nghỉ phép";
-            if (m.layCaLamViec() != caLamViec)
-                return "[!] Đã có " + LichLamViecService.CAC_CA_LAM_VIEC[m.layCaLamViec()];
-        }
-        if (gioTuan >= gioToiDaTuan) {
-            return "[!] Đã làm " + gioTuan + "h/" + gioToiDaTuan + "h tuần này";
-        }
-        if (!daCoTrongCa && gioTuan + 7 > gioToiDaTuan) {
-            return "[!] Sẽ vượt " + gioToiDaTuan + "h nếu thêm (+7h)";
-        }
-        return "";
-    }
-
-    private static JTable taoBangPhanCa(DefaultTableModel model) {
-        JTable table = new JTable(model);
-        DinhDangBang.apDung(table);
-        table.getColumnModel().getColumn(0).setMaxWidth(60);
-        int[] widths = {0, 75, 140, 110, 90, 150};
-        for (int i = 1; i < widths.length; i++)
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        return table;
-    }
-
-    private JPanel taoBoLocPhanCa(TableRowSorter<DefaultTableModel> sorter) {
-        JPanel khungTrenChinh = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
-        khungTrenChinh.setOpaque(false);
-        JTextField oTimKiemNhanh = new JTextField(14);
-        oTimKiemNhanh.setPreferredSize(new Dimension(180, MauUngDung.CAO_DAU_VAO));
-        oTimKiemNhanh.putClientProperty("JTextField.showClearButton", true);
-        oTimKiemNhanh.putClientProperty(
-                "JTextField.placeholderText", "Tìm tên hoặc mã nhân viên...");
-        JComboBox<String> cboRole =
-                new JComboBox<>(new String[] {"Tất cả", "Bán hàng", "Spa", "Kho"});
-        cboRole.setPreferredSize(new Dimension(160, MauUngDung.CAO_DAU_VAO));
-        Runnable filterAction =
-                () ->
-                        apDungLocPhanCa(
-                                sorter,
-                                oTimKiemNhanh.getText(),
-                                (String) cboRole.getSelectedItem());
-        themBoLangNgheTaiLieu(oTimKiemNhanh, filterAction);
-        cboRole.addActionListener(e -> filterAction.run());
-        khungTrenChinh.add(new JLabel("Tìm:"));
-        khungTrenChinh.add(oTimKiemNhanh);
-        khungTrenChinh.add(new JLabel("Chức vụ:"));
-        khungTrenChinh.add(cboRole);
-        return khungTrenChinh;
-    }
-
-    private static void apDungLocPhanCa(
-            TableRowSorter<DefaultTableModel> sorter, String tuKhoa, String role) {
-        String text = tuKhoa.trim().toLowerCase();
-        sorter.setRowFilter(
-                new RowFilter<DefaultTableModel, Integer>() {
-                    @Override
-                    public boolean include(
-                            Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                        String ma = entry.getStringValue(1).toLowerCase();
-                        String ten = entry.getStringValue(2).toLowerCase();
-                        String cv = entry.getStringValue(3);
-                        boolean matchText =
-                                text.isEmpty() || ma.contains(text) || ten.contains(text);
-                        boolean matchRole =
-                                "Tất cả".equals(role)
-                                        || cv.toLowerCase().contains(role.toLowerCase());
-                        return matchText && matchRole;
-                    }
-                });
-    }
-
-    private JPanel taoChanTrangPhanCa(
-            JDialog dlg,
-            LocalDate ngay,
-            int caLamViec,
-            List<Muc> hienCo,
-            Set<String> maHienCo,
-            DefaultTableModel model) {
-        JPanel khungDuoiChinh = new JPanel(new BorderLayout(10, 0));
-        khungDuoiChinh.setBorder(new EmptyBorder(8, 12, 10, 12));
-        JLabel nhanThongTin =
-                new JLabel(
-                        "Yêu cầu tối thiểu: "
-                                + LichLamViecService.NHO_NHAT_NHAN_VIEN[caLamViec]
-                                + " nhân viên cho ca này.");
-        nhanThongTin.setFont(MauUngDung.taoPhongChu(Font.ITALIC, 12));
-        nhanThongTin.setForeground(MauUngDung.VAN_BAN_XAM);
-        JPanel khungChuaNut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        NutDinhDang nutLuuThayDoi = new NutDinhDang("Lưu phân ca", NutDinhDang.KieuNut.CHINH);
-        NutDinhDang nutHuyBo = new NutDinhDang("Hủy", NutDinhDang.KieuNut.TRONG_SUOT);
-        dlg.getRootPane().setDefaultButton(nutLuuThayDoi);
-        nutLuuThayDoi.addActionListener(
-                e -> luuPhanCa(dlg, nutLuuThayDoi, ngay, caLamViec, hienCo, maHienCo, model));
-        nutHuyBo.addActionListener(e -> dlg.dispose());
-        khungChuaNut.add(nutHuyBo);
-        khungChuaNut.add(nutLuuThayDoi);
-        khungDuoiChinh.add(nhanThongTin, BorderLayout.WEST);
-        khungDuoiChinh.add(khungChuaNut, BorderLayout.EAST);
-        return khungDuoiChinh;
-    }
-
-    private void luuPhanCa(
-            JDialog dlg,
-            NutDinhDang nutLuuThayDoi,
-            LocalDate ngay,
-            int caLamViec,
-            List<Muc> hienCo,
-            Set<String> maHienCo,
-            DefaultTableModel model) {
-        int selectedCount = 0;
-        List<String> toAdd = new ArrayList<>();
-        List<String> toRemove = new ArrayList<>();
-        for (int r = 0; r < model.getRowCount(); r++) {
-            String ma = String.valueOf(model.getValueAt(r, 1));
-            if (Boolean.TRUE.equals(model.getValueAt(r, 0))) {
-                selectedCount++;
-                if (!maHienCo.contains(ma)) toAdd.add(ma);
-            } else if (maHienCo.contains(ma)) {
-                toRemove.add(ma);
-            }
-        }
-        int toiThieu = LichLamViecService.NHO_NHAT_NHAN_VIEN[caLamViec];
-        if (selectedCount < toiThieu
-                && !HopThoai.xacNhan(
-                        dlg,
-                        "Ca này có "
-                                + selectedCount
-                                + " người (ít hơn mức tối thiểu "
-                                + toiThieu
-                                + "). Vẫn tiếp tục lưu?")) {
-            return;
-        }
-        var phien = PhienDangNhapService.macDinh().yeuCauHienTai();
-        nutLuuThayDoi.setEnabled(false);
-        TacVuNen.chayCoPhien(
-                phien,
-                dlg::isDisplayable,
-                () -> capNhatPhanCaNen(ngay, caLamViec, hienCo, toAdd, toRemove),
-                () -> nutLuuThayDoi.setEnabled(true),
-                ketQua -> xuLyKetQuaPhanCa(dlg, ketQua, maHienCo, hienCo, model),
-                loi -> TacVuNen.baoLoi(dlg, loi));
-    }
-
-    private Object[] capNhatPhanCaNen(
-            LocalDate ngay,
-            int caLamViec,
-            List<Muc> hienCo,
-            List<String> toAdd,
-            List<String> toRemove) {
-        List<String> cacLoi = new ArrayList<>();
-        List<String> daThem = new ArrayList<>();
-        List<String> daXoa = new ArrayList<>();
-        for (String ma : toAdd) {
-            String err = LichLamViecService.macDinh().phanCong(ngay, caLamViec, ma);
-            if (err != null) cacLoi.add("Lỗi phân ca " + ma + ": " + err);
-            else daThem.add(ma);
-        }
-        for (String ma : toRemove) {
-            hienCo.stream()
-                    .filter(x -> x.layMaNhanVien().equals(ma))
-                    .findFirst()
-                    .ifPresent(
-                            m -> {
-                                LichLamViecService.macDinh().xoa(m);
-                                daXoa.add(ma);
-                            });
-        }
-        NhatKyHeThongService.macDinh()
-                .ghiNhatKy(
-                        "Phân lịch",
-                        "Cập nhật "
-                                + LichLamViecService.CAC_CA_LAM_VIEC[caLamViec]
-                                + " ngày "
-                                + ngay.format(DinhDang.NGAY_CHUAN));
-        List<Muc> capNhat =
-                LichLamViecService.macDinh().layO(ngay, caLamViec).stream()
-                        .filter(m -> !m.kiemTraNghiPhep())
-                        .toList();
-        return new Object[] {cacLoi, daThem, daXoa, capNhat};
-    }
-
-    @SuppressWarnings("unchecked")
-    private void xuLyKetQuaPhanCa(
-            JDialog dlg,
-            Object[] ketQua,
-            Set<String> maHienCo,
-            List<Muc> hienCo,
-            DefaultTableModel model) {
-        List<String> cacLoi = (List<String>) ketQua[0];
-        List<String> daThem = (List<String>) ketQua[1];
-        List<String> daXoa = (List<String>) ketQua[2];
-        List<Muc> capNhat = (List<Muc>) ketQua[3];
-        maHienCo.addAll(daThem);
-        maHienCo.removeAll(daXoa);
-        hienCo.clear();
-        hienCo.addAll(capNhat);
-        for (int r = 0; r < model.getRowCount(); r++) {
-            String ma = String.valueOf(model.getValueAt(r, 1));
-            model.setValueAt(maHienCo.contains(ma), r, 0);
-        }
-        for (String loi : cacLoi) HopThoai.hienThiCanhBao(dlg, loi);
-        dungLai();
-        if (cacLoi.isEmpty()) dlg.dispose();
     }
 
     private void saoChepLichTuan() {
@@ -1409,7 +1086,7 @@ public class LichTuanPanel extends CoSoPanel {
         return ketQua[0];
     }
 
-    private static void dangKyPhimTatHuyDialog(JDialog dlg) {
+    static void dangKyPhimTatHuyDialog(JDialog dlg) {
         dlg.getRootPane()
                 .registerKeyboardAction(
                         e -> dlg.dispose(),

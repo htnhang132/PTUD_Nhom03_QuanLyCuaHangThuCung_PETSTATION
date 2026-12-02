@@ -1,5 +1,20 @@
 # Kịch bản kiểm thử và demo
 
+## Tổ chức bộ kiểm thử hiện tại
+
+- `service/<phan-he>`, `dao/<phan-he>`, `model/<phan-he>`, `dto`, `database`, `util`: test hợp đồng và nghiệp vụ tương ứng. `gui/<phan-he>` kiểm tra thành phần Swing trên EDT.
+- `integration`: bộ SQL theo bán hàng, Spa, Hotel, khóa ghép, tích điểm, báo cáo, dữ liệu mẫu và hai loại phiếu treo. Fixture của mỗi tình huống rollback và dọn phiên sau khi chạy.
+- `support`: dữ liệu mẫu, phiên và tiện ích kiểm thử dùng chung; không mở SQL thật để chạy test đơn vị. Bộ SQL kiểm tra tên database trước khi thao tác.
+- Các quy tắc import tường minh và tránh tên package đầy đủ trong thân code được kiểm tra cho cả mã chính lẫn test. Chạy `scripts/format-java.ps1 -Mode check` để kiểm tra toàn bộ Java.
+
+Chạy đầy đủ với database riêng:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/setup-database.ps1 -Database PetStationIntegrationTest_CompositeKeys -RunTests
+```
+
+Kết quả mới nhất của đợt tổ chức source/test được ghi trong [báo cáo rà soát](RA_SOAT_MA_NGUON.md). Các số liệu có ngày ở các phần dưới là lịch sử kiểm chứng.
+
 ## Kết quả dùng khi báo cáo ngày 26/11/2026
 
 `verify` đạt **135 bài, 0 thất bại, 0 lỗi, 0 bỏ qua**, gồm 98 bài thường và 37 bài SQL trên `PetStationIntegrationTest_Review`. Đã đóng gói `target/petstation.jar` và kiểm tra tải tài nguyên, thư viện, kết nối SQL từ thư mục khác. Xem [hồ sơ nghiệm thu](NGHIEM_THU_SAU_CHINH_SUA.md) để lấy ảnh bằng chứng, kịch bản trình bày và giới hạn kiểm tra.

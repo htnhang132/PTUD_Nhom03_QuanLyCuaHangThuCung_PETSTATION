@@ -120,24 +120,6 @@ public class LapHoaDonPanel extends CoSoPanel {
         }
     }
 
-    private static List<SanPham> laySanPham() {
-        List<SanPham> ra = new ArrayList<>();
-        for (Object[] dongDuLieu : new BanHangService().layCoTheBanCacSanPham()) {
-            String barcode =
-                    dongDuLieu.length > 6 && dongDuLieu[6] != null
-                            ? String.valueOf(dongDuLieu[6]).trim()
-                            : "";
-            ra.add(
-                    new SanPham(
-                            String.valueOf(dongDuLieu[0]),
-                            String.valueOf(dongDuLieu[1]),
-                            ((Number) dongDuLieu[3]).longValue(),
-                            ((Number) dongDuLieu[4]).intValue(),
-                            barcode));
-        }
-        return ra;
-    }
-
     private final GioHang banHang;
     private final Consumer<MaManHinh> boDieuHuong;
     private final List<GioHang.DongHang> gioHang = new ArrayList<>();
@@ -146,14 +128,6 @@ public class LapHoaDonPanel extends CoSoPanel {
     private int luotTaiSanPham = 0;
     private boolean dangTaiSanPham;
     private final List<Consumer<List<SanPham>>> choSanPhamCallbacks = new ArrayList<>();
-
-    private enum VungO {
-        GIAM,
-        NHAP,
-        TANG,
-        XOA,
-        KHAC
-    }
 
     private static final int LE_NGANG_SO_LUONG = 4;
     private static final int RONG_NUT_SO_LUONG = 26;
@@ -192,6 +166,32 @@ public class LapHoaDonPanel extends CoSoPanel {
     private final NutDinhDang btnNutLay =
             new NutDinhDang("Mở đơn nháp (F8)", NutDinhDang.KieuNut.TRONG_SUOT);
     private Consumer<GioHang> boLangNgheGioHang;
+
+    private static List<SanPham> laySanPham() {
+        List<SanPham> ra = new ArrayList<>();
+        for (Object[] dongDuLieu : new BanHangService().layCoTheBanCacSanPham()) {
+            String barcode =
+                    dongDuLieu.length > 6 && dongDuLieu[6] != null
+                            ? String.valueOf(dongDuLieu[6]).trim()
+                            : "";
+            ra.add(
+                    new SanPham(
+                            String.valueOf(dongDuLieu[0]),
+                            String.valueOf(dongDuLieu[1]),
+                            ((Number) dongDuLieu[3]).longValue(),
+                            ((Number) dongDuLieu[4]).intValue(),
+                            barcode));
+        }
+        return ra;
+    }
+
+    private enum VungO {
+        GIAM,
+        NHAP,
+        TANG,
+        XOA,
+        KHAC
+    }
 
     // 2. HÀM KHỞI TẠO
 

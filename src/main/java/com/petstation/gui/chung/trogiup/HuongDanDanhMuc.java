@@ -150,7 +150,7 @@ final class HuongDanDanhMuc {
                         "Điểm khách hàng được cộng/trừ theo hóa đơn; không sửa số dư điểm thủ công"
                                 + " ở trang này.",
                         "Mức đổi voucher Spa cố định: 200 điểm đổi 150.000 ₫, hạn 60 ngày; ô này"
-                            + " chỉ đọc.",
+                                + " chỉ đọc.",
                         "Ngưỡng hạng cần hợp lệ theo kiểm tra của biểu mẫu. Tài khoản không có"
                                 + " quyền chỉ được xem."),
                 new String[] {"Ctrl + S", "Lưu quy tắc khi có quyền sửa"});

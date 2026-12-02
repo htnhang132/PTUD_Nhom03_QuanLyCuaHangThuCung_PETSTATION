@@ -11,7 +11,7 @@
 | Encoding | UTF-8; không sửa tiếng Việt bằng chuyển đổi encoding tùy tiện | `.editorconfig`, Maven |
 | Format Java | Google Java Format **1.24.0**, kiểu **AOSP**; không chỉnh căn lề thủ công trái formatter | `scripts/format-java.ps1 -Mode check` |
 | Xuống dòng | Java/SQL/Markdown dùng LF; PowerShell và CMD dùng CRLF | `.gitattributes`, `.editorconfig` |
-| Import | Import tường minh, không `*`, không import thừa; không viết tên package đầy đủ trong thân code chính | Kiểm thử kiến trúc |
+| Import | Import tường minh, không `*`, không import thừa; không viết tên package đầy đủ trong thân mã chính hoặc test khi có thể dùng import | Kiểm thử kiến trúc |
 
 ## 2. Đặt tên và cấu trúc file
 
@@ -21,6 +21,8 @@
 - `Panel` phải là thành phần giao diện; tiện ích static có constructor private, không kế thừa Swing chỉ để dùng hàm tạo thành phần. Ví dụ đã sửa: `TaoThanhPhanBieuMau`.
 - DAO nằm ở package phân hệ, implementation trong `impl`, tên `<Ten>DAO` và `<Ten>DAOImpl`. Không gộp interface với implementation để giảm số file.
 - Phương thức trong mã chính không quá **80 dòng** theo phép kiểm tra hiện có. Lớp trên **500 dòng** là dấu hiệu cần review, không phải lý do tự động xóa hoặc chia lớp. Các lớp lớn còn lại được ghi rõ trong báo cáo rà soát.
+- Gom thuộc tính và khối khởi tạo trước constructor/phương thức, giữ nguyên thứ tự khởi tạo khi di chuyển. Đặt hàm hỗ trợ gần nhóm thao tác sử dụng nó; không tạo lớp trung gian chỉ để giảm số dòng.
+- Test đơn vị/giao diện đặt theo package của phân hệ được kiểm tra. `integration` chứa các bộ SQL theo nghiệp vụ; `support` chứa phiên, dữ liệu mẫu và tiện ích dùng chung. Tiện ích cần quyền truy cập package có thể nằm cạnh tầng được kiểm tra, như `database/KetNoiGiaLap`.
 - Dùng class/enum/interface như quy ước hiện tại; không thêm `record` trong mã chính. `record` vẫn là tính năng hợp lệ của Java, không phải lỗi OOP nói chung.
 
 ## 3. Trách nhiệm các tầng

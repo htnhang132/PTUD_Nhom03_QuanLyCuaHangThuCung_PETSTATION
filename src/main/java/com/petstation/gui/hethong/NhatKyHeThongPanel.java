@@ -95,6 +95,15 @@ public final class NhatKyHeThongPanel extends CoSoPanel {
 
     private boolean dangDatLaiBoLoc;
 
+    private final BoLangNgheSuKien<String> boLangNgheNhatKy =
+            thaoTac ->
+                    SwingUtilities.invokeLater(
+                            () -> {
+                                if (isShowing()
+                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
+                                    taiLai();
+                            });
+
     public NhatKyHeThongPanel() {
         setLayout(new BorderLayout(0, 12));
         add(taoThanhDau(), BorderLayout.NORTH);
@@ -124,15 +133,6 @@ public final class NhatKyHeThongPanel extends CoSoPanel {
                 });
         taiLai();
     }
-
-    private final BoLangNgheSuKien<String> boLangNgheNhatKy =
-            thaoTac ->
-                    SwingUtilities.invokeLater(
-                            () -> {
-                                if (isShowing()
-                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
-                                    taiLai();
-                            });
 
     @Override
     public void addNotify() {

@@ -66,14 +66,6 @@ public final class CauTrucMenu {
 
     private static final Muc PHAN_CACH = new Muc(null, null, null);
 
-    private static Muc layMuc(String nhan, MaManHinh manHinh) {
-        return new Muc(nhan, manHinh, null);
-    }
-
-    private static Muc layMuc(String nhan, MaManHinh manHinh, String khoa) {
-        return new Muc(nhan, manHinh, khoa);
-    }
-
     private static final List<Nhom> CAC_NHOM =
             List.of(
                     new Nhom(
@@ -136,6 +128,14 @@ public final class CauTrucMenu {
                                     layMuc("Khách hàng", MaManHinh.THONG_KE_KHACH_HANG),
                                     layMuc("Công nợ nhà cung cấp", MaManHinh.THONG_KE_CONG_NO_NCC),
                                     layMuc("Nhân viên", MaManHinh.THONG_KE_NHAN_VIEN))));
+
+    private static Muc layMuc(String nhan, MaManHinh manHinh) {
+        return new Muc(nhan, manHinh, null);
+    }
+
+    private static Muc layMuc(String nhan, MaManHinh manHinh, String khoa) {
+        return new Muc(nhan, manHinh, khoa);
+    }
 
     private CauTrucMenu() {}
 

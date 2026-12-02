@@ -5,6 +5,8 @@ import com.petstation.model.chung.MaManHinh;
 public final class DieuHuongBanGhiService {
     private static final DieuHuongBanGhiService MAC_DINH = new DieuHuongBanGhiService();
 
+    private volatile YeuCau cho;
+
     public static DieuHuongBanGhiService macDinh() {
         return MAC_DINH;
     }
@@ -28,8 +30,6 @@ public final class DieuHuongBanGhiService {
             return ma;
         }
     }
-
-    private volatile YeuCau cho;
 
     public void dat(MaManHinh manHinh, String ma) {
         cho = new YeuCau(manHinh, ma);

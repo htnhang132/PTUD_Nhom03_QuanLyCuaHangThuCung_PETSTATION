@@ -64,6 +64,13 @@ public final class BoSoanThaoTiemPhong implements BoSoanThaoTruong {
     private final JButton btnSua = new NutDinhDang("Lưu mũi tiêm", NutDinhDang.KieuNut.PHU);
     private final JButton btnXoa = new NutDinhDang("Xóa mũi tiêm", NutDinhDang.KieuNut.NGUY_HIEM);
 
+    private final JPanel dau;
+
+    private boolean dangKhoiTaoNhap;
+    private boolean nguoiDungDaSuaNhap;
+
+    private final JScrollPane cuon;
+
     public BoSoanThaoTiemPhong() {
         DinhDangBang.apDung(bang);
         bang.setRowHeight(32);
@@ -82,8 +89,6 @@ public final class BoSoanThaoTiemPhong implements BoSoanThaoTruong {
         ganSuKienBoSoanTiemPhong();
         capNhatKichThuocBang();
     }
-
-    private final JPanel dau;
 
     private JPanel taoVungNhapTiemPhong() {
         cboLoai.setEditable(true);
@@ -143,9 +148,6 @@ public final class BoSoanThaoTiemPhong implements BoSoanThaoTruong {
         return khungTam;
     }
 
-    private boolean dangKhoiTaoNhap;
-    private boolean nguoiDungDaSuaNhap;
-
     private void ganSuKienBoSoanTiemPhong() {
         btnThem.addActionListener(e -> capNhat(false));
         btnSua.addActionListener(e -> capNhat(true));
@@ -201,8 +203,6 @@ public final class BoSoanThaoTiemPhong implements BoSoanThaoTruong {
             dangKhoiTaoNhap = false;
         }
     }
-
-    private final JScrollPane cuon;
 
     private void capNhatKichThuocBang() {
         DinhDangBang.coGianChieuCaoBangTheoNoiDung(bang, cuon, panel, model.getRowCount());

@@ -35,6 +35,8 @@ public final class PheDuyetService {
     public static final String TIEN_TO_DOI_CA = "DOI_CA|";
     private final YeuCauPheDuyetDAO pheDuyetDAO;
 
+    private static final PhatSuKien<String> PHAT_SU_KIEN = new PhatSuKien<>();
+
     public PheDuyetService() {
         this(new YeuCauPheDuyetDAOImpl());
     }
@@ -160,8 +162,6 @@ public final class PheDuyetService {
             return thoiGian.format(DinhDang.NGAY_THANG_GIO_PHUT);
         }
     }
-
-    private static final PhatSuKien<String> PHAT_SU_KIEN = new PhatSuKien<>();
 
     public YeuCau guiThaoTac(
             Loai loai,

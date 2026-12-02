@@ -83,6 +83,12 @@ public final class LichSuKhachHangPanel extends CoSoPanel {
 
     private ChiTietKhachHangPanel chiTietHienTai;
 
+    private final NutDinhDang btnHienThi =
+            new NutDinhDang("Xem lịch sử", NutDinhDang.KieuNut.CHINH);
+
+    private final NutDinhDang btnXuat =
+            new NutDinhDang("Xuất Excel", NutDinhDang.KieuNut.TRONG_SUOT);
+
     private void taiLaiCacKhachHangNen() {
         int luot = ++luotTai;
         TacVuNen.chayCoPhien(
@@ -143,12 +149,6 @@ public final class LichSuKhachHangPanel extends CoSoPanel {
             default -> 5;
         };
     }
-
-    private final NutDinhDang btnHienThi =
-            new NutDinhDang("Xem lịch sử", NutDinhDang.KieuNut.CHINH);
-
-    private final NutDinhDang btnXuat =
-            new NutDinhDang("Xuất Excel", NutDinhDang.KieuNut.TRONG_SUOT);
 
     public LichSuKhachHangPanel() {
         setLayout(new BorderLayout());

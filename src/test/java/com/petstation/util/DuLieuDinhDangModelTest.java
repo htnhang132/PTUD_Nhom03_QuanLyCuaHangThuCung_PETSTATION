@@ -8,6 +8,7 @@ import com.petstation.model.banhang.ChiTietDoiTra;
 import com.petstation.model.chung.MaDBEnum;
 import com.petstation.model.chung.TrangThaiPhongHotel;
 import com.petstation.model.chung.TrangThaiTaiKhoan;
+import com.petstation.model.chung.VaiTro;
 import com.petstation.model.kho.ChiTietPhieuNhap;
 import com.petstation.model.kho.ChiTietPhieuXuat;
 import com.petstation.model.kho.PhieuNhapKho;
@@ -37,7 +38,7 @@ class DuLieuDinhDangModelTest {
 
     @Test
     void tenVaiTroGiuThuTuVaKhongChiaSeMangCoTheSua() {
-        String[] ten = com.petstation.model.chung.VaiTro.layCacTenHienThi();
+        String[] ten = VaiTro.layCacTenHienThi();
         assertThat(ten)
                 .containsExactly(
                         "Cửa hàng trưởng",
@@ -45,8 +46,7 @@ class DuLieuDinhDangModelTest {
                         "Nhân viên bán hàng",
                         "Nhân viên Spa/Hotel");
         ten[0] = "Đã sửa bản sao";
-        assertThat(com.petstation.model.chung.VaiTro.layCacTenHienThi()[0])
-                .isEqualTo("Cửa hàng trưởng");
+        assertThat(VaiTro.layCacTenHienThi()[0]).isEqualTo("Cửa hàng trưởng");
     }
 
     @Test

@@ -86,6 +86,17 @@ public final class TrungTamPheDuyetPanel extends CoSoPanel {
 
     private YeuCau daChon;
 
+    private int luotTai;
+
+    private final BoLangNgheSuKien<String> boLangNghePheDuyet =
+            suKien ->
+                    SwingUtilities.invokeLater(
+                            () -> {
+                                if (isShowing()
+                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
+                                    taiLai();
+                            });
+
     private static JComboBox<String> taoComboLoaiYeuCau() {
         JComboBox<String> cbo = new JComboBox<>();
         cbo.addItem("Tất cả");
@@ -147,17 +158,6 @@ public final class TrungTamPheDuyetPanel extends CoSoPanel {
         add(tach, BorderLayout.CENTER);
         taiLai();
     }
-
-    private int luotTai;
-
-    private final BoLangNgheSuKien<String> boLangNghePheDuyet =
-            suKien ->
-                    SwingUtilities.invokeLater(
-                            () -> {
-                                if (isShowing()
-                                        && PhienDangNhapService.macDinh().layPhienHienTai() != null)
-                                    taiLai();
-                            });
 
     // 2. TẢI DỮ LIỆU, LỌC & VÒNG ĐỜI PANEL
 

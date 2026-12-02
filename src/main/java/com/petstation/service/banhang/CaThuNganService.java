@@ -22,19 +22,7 @@ public final class CaThuNganService {
 
     private static final CaThuNganService MAC_DINH = new CaThuNganService();
 
-    public static CaThuNganService macDinh() {
-        return MAC_DINH;
-    }
-
     private final PhienLamViecDAO caThuNganDAO;
-
-    public CaThuNganService() {
-        this(new PhienLamViecDAOImpl());
-    }
-
-    public CaThuNganService(PhienLamViecDAO caThuNganDAO) {
-        this.caThuNganDAO = Objects.requireNonNull(caThuNganDAO);
-    }
 
     private static final long THOI_HAN_DEM_MS = 1500L;
 
@@ -44,6 +32,18 @@ public final class CaThuNganService {
     private volatile String maNhanVienDem;
     private volatile PhienLamViec phienDem;
     private volatile long thoiDiemDemMs;
+
+    public static CaThuNganService macDinh() {
+        return MAC_DINH;
+    }
+
+    public CaThuNganService() {
+        this(new PhienLamViecDAOImpl());
+    }
+
+    public CaThuNganService(PhienLamViecDAO caThuNganDAO) {
+        this.caThuNganDAO = Objects.requireNonNull(caThuNganDAO);
+    }
 
     public void xoaBoDem() {
         maNhanVienDem = null;

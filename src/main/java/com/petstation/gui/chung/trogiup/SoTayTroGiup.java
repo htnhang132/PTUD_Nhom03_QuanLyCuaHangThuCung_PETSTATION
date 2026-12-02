@@ -58,7 +58,7 @@ public final class SoTayTroGiup {
                                 : noiDung),
                 List.of(
                         "Các thao tác khả dụng phụ thuộc quyền của tài khoản và dữ liệu đang"
-                            + " chọn."));
+                                + " chọn."));
     }
 
     static NoiDungHuongDan tao(

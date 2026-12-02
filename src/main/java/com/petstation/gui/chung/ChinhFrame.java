@@ -72,6 +72,8 @@ public final class ChinhFrame extends JFrame {
 
     private final BoLangNgheSuKien<CaThuNganService> boLangNgheCaLamViec;
 
+    private MaManHinh dangChoSauCaLamViec;
+
     public ChinhFrame(KhoiTaoUngDung nguCanh) {
         this.nguCanh = nguCanh;
         this.phienDangNhap = PhienDangNhapService.macDinh().yeuCauHienTai();
@@ -218,8 +220,6 @@ public final class ChinhFrame extends JFrame {
             HopThoai.hienThiLoi(this, "Không tải được dữ liệu: " + ngoaiLe.getMessage());
         }
     }
-
-    private MaManHinh dangChoSauCaLamViec;
 
     private void nhacNhapMoCaLamViec(MaManHinh idDich, DinhNghiaManHinh dich) {
         if (!manHinhBoDangKy.coTheTruyCap(MaManHinh.CA_THU_NGAN)) {
