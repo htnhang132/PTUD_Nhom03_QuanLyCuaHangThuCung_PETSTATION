@@ -8,19 +8,16 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Map;
 
-/**
- * Tạo VietQR chuyển khoản cục bộ theo cấu trúc TLV/CRC của NAPAS. Tham chiếu và bộ mẫu:
- * https://www.vietqr.io/danh-sach-api/link-tao-ma-nhanh/api-tao-ma-qr
- */
 public final class TaoMaVietQR {
     private TaoMaVietQR() {}
 
     private static String truong(String ma, String giaTri) {
         int doDai = giaTri.getBytes(StandardCharsets.UTF_8).length;
         if (doDai > 99) throw new IllegalArgumentException("Trường QR quá dài.");
-        return ma + String.format(java.util.Locale.ROOT, "%02d", doDai) + giaTri;
+        return ma + String.format(Locale.ROOT, "%02d", doDai) + giaTri;
     }
 
     public static void kiemTraTaiKhoan(String bin, String taiKhoan, String chuTaiKhoan) {
@@ -36,10 +33,15 @@ public final class TaoMaVietQR {
     }
 
     public static String taoNoiDung(String bin, String taiKhoan, long soTien, String thamChieu) {
-        kiemTraTaiKhoan(bin, taiKhoan, "CHU TAI KHOAN");
+        return taoNoiDung(bin, taiKhoan, "CHU TAI KHOAN", soTien, thamChieu);
+    }
+
+    public static String taoNoiDung(
+            String bin, String taiKhoan, String chuTaiKhoan, long soTien, String thamChieu) {
+        kiemTraTaiKhoan(bin, taiKhoan, chuTaiKhoan);
         if (soTien <= 0 || soTien > 9_999_999_999_999L)
             throw new IllegalArgumentException("Số tiền QR phải dương, tối đa 13 chữ số.");
-        if (thamChieu == null || !thamChieu.matches("[A-Za-z0-9 ]{1,25}"))
+        if (thamChieu == null || !thamChieu.matches("[A-Za-z0-9 _-]{1,25}"))
             throw new IllegalArgumentException(
                     "Nội dung chuyển khoản tối đa 25 ký tự chữ/số không dấu.");
         String nguoiNhan = truong("00", bin) + truong("01", taiKhoan);
@@ -52,9 +54,10 @@ public final class TaoMaVietQR {
                         + truong("53", "704")
                         + truong("54", Long.toString(soTien))
                         + truong("58", "VN")
+                        + truong("59", chuTaiKhoan)
                         + truong("62", truong("08", thamChieu))
                         + "6304";
-        return noiDung + String.format(java.util.Locale.ROOT, "%04X", tinhCRC(noiDung));
+        return noiDung + String.format(Locale.ROOT, "%04X", tinhCRC(noiDung));
     }
 
     public static int tinhCRC(String noiDung) {

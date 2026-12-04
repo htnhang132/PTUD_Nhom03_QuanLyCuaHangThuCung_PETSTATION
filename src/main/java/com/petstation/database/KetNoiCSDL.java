@@ -4,9 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/** Mở và kiểm tra kết nối JDBC theo cấu hình SQL Server. */
 public final class KetNoiCSDL {
-    /** Cấu hình. */
     private final CauHinhCSDL cauHinh;
 
     public KetNoiCSDL(CauHinhCSDL cauHinh) {
@@ -27,6 +25,17 @@ public final class KetNoiCSDL {
                 throw new SQLException(
                         "Pet Station cần SQL Server 2019 trở lên. Phiên bản SSMS không phải phiên"
                                 + " bản SQL Server.");
+            }
+            try (var statement = ketNoi.createStatement();
+                    var result =
+                            statement.executeQuery(
+                                    "SELECT gia_tri FROM dbo.cai_dat WHERE"
+                                            + " ma_cai_dat='PHIEN_BAN_CSDL'")) {
+                if (!result.next() || !"20261201".equals(result.getString(1)))
+                    throw new SQLException(
+                            "Cơ sở dữ liệu cần nâng cấp lên 20261201. Chạy"
+                                + " scripts/setup-database.ps1 với database hiện tại trước khi mở"
+                                + " ứng dụng.");
             }
         }
     }
