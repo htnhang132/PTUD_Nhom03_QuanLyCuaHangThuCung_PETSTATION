@@ -131,3 +131,16 @@ Làm rõ phạm vi dữ liệu: người dùng chọn **“Sao lưu rồi reset 
 | Gom tài liệu docs cho gọn | Biên tập một cẩm nang hiện hành, gom prompt/lịch sử về log và kiến trúc, chuyển báo cáo triển khai vào báo cáo rà soát | Không nối nguyên văn các bản phân tích cũ như thể đều đúng với source; giữ bản sao trước gộp trong target/review-evidence. |
 
 Dẫn chứng hiện hành: [chuẩn code](docs/CHUAN_CODE.md), [cẩm nang thuyết trình](docs/THUYET_TRINH_VA_VAN_DAP.md), [rà soát và kết quả kiểm chứng](docs/RA_SOAT_MA_NGUON.md).
+
+## Hỗ trợ ngày 04/12/2026: kết nối máy quét theo phiên đăng nhập
+
+- Yêu cầu: sửa việc mã ghép nối đổi khi nhân viên chuyển màn hình; ghép một lần
+  trong phiên, giữ qua nhiều hóa đơn, thu hồi khi phiên đổi hoặc chủ động đổi mã.
+- AI hỗ trợ đọc vòng đời POS/đăng nhập, viết `MayQuetBarcodeService`, điều chỉnh
+  transport và giao diện; thêm kiểm thử HTTP, chuyển CardLayout, thu hồi quyền,
+  đổi hóa đơn khi mã còn chờ và nút Đổi mã. Cập nhật hướng dẫn API trong SETUP.
+- Phạm vi giữ: cổng loopback, header xác thực, định dạng EAN-13, các nghiệp vụ
+  bán hàng/thanh toán và cấu trúc CSDL. Không thay đổi schema hoặc dữ liệu mẫu.
+- Kết quả chạy thực tế và giới hạn được ghi trong phần kiểm chứng của PR.
+  Chưa coi kiểm thử mô phỏng là xác nhận đã quét bằng điện thoại thật; thành
+  viên phụ trách cần chạy ADB/scrcpy trên Windows và tự giải thích phần sửa.
