@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
         java: ['17', '21']
@@ -36,7 +37,12 @@ jobs:
       - name: Check coding convention
         run: find src -name '*.java' -print0 | xargs -0 java -jar "$HOME/.m2/repository/com/google/googlejavaformat/google-java-format/1.24.0/google-java-format-1.24.0-all-deps.jar" --aosp --dry-run --set-exit-if-changed
       - name: Build and run tests without SQL Server
-        run: bash ./mvnw -B -ntp verify
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run --auto-servernum bash ./mvnw -B -ntp verify
+          else
+            bash ./mvnw -B -ntp verify
+          fi
       - name: State SQL test limitation
         if: always()
         run: echo 'CI does not run the SQL Server integration suites. Run scripts/setup-database.ps1 -RunTests against the isolated test database and attach the results to the PR.' >> "$GITHUB_STEP_SUMMARY"
@@ -44,4 +50,6 @@ jobs:
         if: always()
         with:
           name: test-results-${{ matrix.os }}-jdk${{ matrix.java }}
-          path: target/surefire-reports/
+          path: |
+            target/surefire-reports/
+            target/test-evidence/

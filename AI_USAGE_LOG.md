@@ -142,5 +142,7 @@ Dẫn chứng hiện hành: [chuẩn code](docs/CHUAN_CODE.md), [cẩm nang thuy
 - Phạm vi giữ: cổng loopback, header xác thực, định dạng EAN-13, các nghiệp vụ
   bán hàng/thanh toán và cấu trúc CSDL. Không thay đổi schema hoặc dữ liệu mẫu.
 - Kết quả chạy thực tế và giới hạn được ghi trong phần kiểm chứng của PR.
+  CI Linux dùng Xvfb để chạy các test tạo JDialog; tắt fail-fast để xem đủ
+  bốn tổ hợp Windows/Linux và Java 17/21. Đính kèm ảnh kiểm thử POS trong artifact.
   Chưa coi kiểm thử mô phỏng là xác nhận đã quét bằng điện thoại thật; thành
   viên phụ trách cần chạy ADB/scrcpy trên Windows và tự giải thích phần sửa.
