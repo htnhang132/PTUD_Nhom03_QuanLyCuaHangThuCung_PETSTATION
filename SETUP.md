@@ -170,3 +170,44 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-database.ps1 -
 | Chữ tiếng Việt lỗi | Lưu source/SQL UTF-8; dùng sqlcmd `-f 65001`; không chuyển file qua ANSI |
 
 Maven Wrapper được cung cấp theo [hướng dẫn Apache Maven](https://maven.apache.org/tools/wrapper/index.html); dependency và phiên bản build khai báo tập trung trong `pom.xml`.
+
+## 10. Ghép điện thoại quét mã vạch qua USB
+
+Mở **Lập hóa đơn** sau khi đăng nhập và mở ca thu ngân. Nhãn USB hiển thị mã ghép
+nối 16 ký tự và cổng `8765`. Client điện thoại gửi mã EAN-13 bằng
+`POST /api/scan`, nội dung plain text, kèm header `X-PetStation-Token`.
+Khi dùng ADB, chuyển tiếp cổng của client/cầu nối qua USB theo hướng dẫn của
+công cụ điện thoại đang dùng. Chỉ phản chiếu màn hình bằng scrcpy chưa tạo ra
+client gửi barcode cho ứng dụng.
+
+Mã được giữ **trong cùng phiên đăng nhập**, kể cả khi chuyển sang Thanh toán,
+Xem hóa đơn, danh mục hoặc quay lại POS để bán đơn tiếp. Rời POS chỉ tạm ngừng
+nhận mã, không đóng server. Khi đăng xuất, đổi phiên nhân viên hoặc đóng cửa
+sổ chính, kết nối cũ được thu hồi. Nút **Đổi mã** tại POS thu hồi ngay mã hiện
+tại; sau thao tác này cần nhập mã mới trên điện thoại.
+
+| Phản hồi | Ý nghĩa và cách xử lý trên client |
+| --- | --- |
+| `GET /health` trả `200`, `ready: true` | Cùng phiên và POS sẵn sàng nhận mã. |
+| `409`, `code: SCANNER_PAUSED` | Vẫn dùng mã hiện tại; quay lại POS, chờ nạp hàng hoặc đóng hộp thoại rồi quét tiếp. Không tự thêm hàng khi đang ghi thanh toán hay giữ đơn Spa/Hotel/đổi hàng. |
+| `401` | Mã bị thu hồi/sai hoặc phiên đã đổi; ghép lại bằng mã đang hiển thị. |
+| `403` | Nhân viên không có quyền bán hàng; không gửi tiếp bằng phiên này. |
+| `POST /api/scan` trả `202` | Đã nhận để xử lý; vẫn phải kiểm tra mặt hàng và số lượng thực tế trên POS. |
+| `400` | Nội dung không đúng EAN-13 hoặc quá giới hạn 64 byte. |
+| `503`/timeout | Giao diện bận; kiểm tra giỏ trước khi chủ động gửi lại, không tự lặp POST. |
+
+Transport đưa phần kiểm tra trạng thái về Swing EDT. Mã đã nhận nhưng còn chờ
+không được áp dụng sau khi đổi mã ghép nối, thay bộ nhận POS, đổi khóa giỏ hàng,
+đăng xuất hoặc đổi nhân viên. Dữ liệu giỏ chỉ được thêm khi POS và danh sách hàng
+đã sẵn sàng; việc ghi hóa đơn, FEFO và tiền vẫn qua luồng thanh toán hiện có.
+
+Lớp `MayQuetBarcodeService` giữ kết nối theo phiên do `PhienDangNhapService`
+quản lý; `LapHoaDonPanel` đăng ký/tạm ngừng bộ nhận; `ChinhFrame.dispose` dọn
+kết nối của đúng phiên sở hữu cửa sổ. API tiếp tục chỉ bind `127.0.0.1`, không
+mở cổng mạng LAN và không lưu mã ghép nối vào database hay file cấu hình.
+
+Kiểm tra thủ công: ghép một lần, bán hai đơn liên tiếp; chuyển sang màn hình
+khác rồi về POS; rút/cắm USB và khôi phục chuyển tiếp cổng trong cùng phiên;
+bấm Đổi mã; đăng xuất rồi vào tài khoản khác. Kiểm tra mã cũ, trạng thái trên
+điện thoại và số lượng thực tế trong giỏ. Các test không có SQL trong repository
+không thay thế kiểm thử điện thoại/ADB/scrcpy và máy in thực tế.

@@ -13,21 +13,23 @@ import com.petstation.gui.chung.thanhphan.DinhDangBang;
 import com.petstation.gui.khachhang.BoChonKhachHang;
 import com.petstation.model.chung.MaManHinh;
 import com.petstation.service.banhang.BanHangService;
+import com.petstation.service.banhang.MayQuetBarcodeService;
 import com.petstation.service.hethong.PhienDangNhapService;
 import com.petstation.service.kho.SanPhamService;
-import com.petstation.util.BarcodeUsbServer;
 import com.petstation.util.DinhDang;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.ComponentAdapter;
@@ -143,7 +145,8 @@ public class LapHoaDonPanel extends CoSoPanel {
     private final JLabel nhanTrangThaiQuet = new JLabel(TRANG_THAI_MAC_DINH);
     private final JLabel nhanKetNoiUsb = new JLabel("Chưa kết nối máy quét");
     private Timer henGioDatLaiTrangThai;
-    private BarcodeUsbServer barcodeUsbServer;
+    private MayQuetBarcodeService ketNoiMayQuet;
+    private final Consumer<String> boNhanBarcode = this::xuLyBarcodeTuDienThoai;
 
     // Bảng giỏ hàng POS
     private DefaultTableModel moHinhBang;
@@ -365,7 +368,7 @@ public class LapHoaDonPanel extends CoSoPanel {
                         khoiDongBarcodeUsb();
                         oTimKiem.requestFocusInWindow();
                     } else {
-                        dongBarcodeUsbServer();
+                        tamDungBarcodeUsb();
                     }
                 });
     }
@@ -427,13 +430,21 @@ public class LapHoaDonPanel extends CoSoPanel {
         khungSoLuongVaNut.add(spnSoLuong);
         khungSoLuongVaNut.add(nutThem);
         dongNhap.add(khungSoLuongVaNut, BorderLayout.EAST);
-        JPanel trangThai = taoVungTrongSuot(new BorderLayout(8, 0));
+        JPanel trangThai = taoVungTrongSuot(new BorderLayout(0, 4));
         nhanKetNoiUsb.setFont(MauUngDung.taoPhongChu(Font.PLAIN, 11));
         nhanKetNoiUsb.setForeground(MauUngDung.VAN_BAN_XAM);
         nhanTrangThaiQuet.setFont(MauUngDung.taoPhongChu(Font.PLAIN, 12));
         nhanTrangThaiQuet.setForeground(MauUngDung.VAN_BAN_XAM);
-        trangThai.add(nhanKetNoiUsb, BorderLayout.WEST);
-        trangThai.add(nhanTrangThaiQuet, BorderLayout.EAST);
+        JPanel dongKetNoi = taoVungTrongSuot(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        NutDinhDang btnDoiMa = new NutDinhDang("Đổi mã", NutDinhDang.KieuNut.TRONG_SUOT);
+        btnDoiMa.setToolTipText("Thu hồi mã ghép nối hiện tại và ghép lại điện thoại.");
+        btnDoiMa.addActionListener(suKien -> doiMaGhepNoiUsb());
+        nhanKetNoiUsb.setToolTipText(
+                "Mã được giữ trong phiên đăng nhập, kể cả khi chuyển màn hình.");
+        dongKetNoi.add(nhanKetNoiUsb);
+        dongKetNoi.add(btnDoiMa);
+        trangThai.add(dongKetNoi, BorderLayout.NORTH);
+        trangThai.add(nhanTrangThaiQuet, BorderLayout.CENTER);
         panel.add(tieuDe, BorderLayout.NORTH);
         panel.add(dongNhap, BorderLayout.CENTER);
         panel.add(trangThai, BorderLayout.SOUTH);
@@ -1108,41 +1119,61 @@ public class LapHoaDonPanel extends CoSoPanel {
     }
 
     private void khoiDongBarcodeUsb() {
-        if (barcodeUsbServer != null) {
-            nhanKetNoiUsb.setText(
-                    "USB: chờ điện thoại | Ghép nối: "
-                            + barcodeUsbServer.getPairingCode()
-                            + " | Cổng: "
-                            + barcodeUsbServer.getPort());
-            return;
-        }
-        BarcodeUsbServer serverTam = null;
         try {
-            serverTam =
-                    new BarcodeUsbServer(
-                            barcode ->
-                                    SwingUtilities.invokeLater(
-                                            () -> xuLyBarcodeTuDienThoai(barcode)));
-            serverTam.start();
-            barcodeUsbServer = serverTam;
-            nhanKetNoiUsb.setForeground(MauUngDung.NAU);
-            nhanKetNoiUsb.setText(
-                    "USB Scanner sẵn sàng | Ghép nối: "
-                            + serverTam.getPairingCode()
-                            + " | Cổng: "
-                            + serverTam.getPort());
+            ketNoiMayQuet = PhienDangNhapService.macDinh().layMayQuetBarcode();
+            ketNoiMayQuet.kichHoat(
+                    boNhanBarcode, this::coTheNhanBarcode, banHang::getKhoaThanhToan);
+            capNhatNhanKetNoiUsb();
         } catch (Exception loi) {
-            if (serverTam != null) serverTam.close();
-            barcodeUsbServer = null;
+            ketNoiMayQuet = null;
             nhanKetNoiUsb.setForeground(MauUngDung.VAN_BAN_NGUY_HIEM);
             nhanKetNoiUsb.setText("USB Scanner chưa khởi động: " + loi.getMessage());
         }
     }
 
-    private void dongBarcodeUsbServer() {
-        if (barcodeUsbServer == null) return;
-        barcodeUsbServer.close();
-        barcodeUsbServer = null;
+    private void capNhatNhanKetNoiUsb() {
+        nhanKetNoiUsb.setForeground(MauUngDung.NAU);
+        nhanKetNoiUsb.setText(
+                "USB | Mã ghép nối: "
+                        + ketNoiMayQuet.layMaGhepNoi()
+                        + " | Cổng: "
+                        + ketNoiMayQuet.layCong());
+    }
+
+    private void tamDungBarcodeUsb() {
+        if (ketNoiMayQuet != null) ketNoiMayQuet.tamNgung(boNhanBarcode);
+    }
+
+    private void doiMaGhepNoiUsb() {
+        if (ketNoiMayQuet == null) khoiDongBarcodeUsb();
+        if (ketNoiMayQuet == null) return;
+        try {
+            ketNoiMayQuet.doiMaGhepNoi();
+            capNhatNhanKetNoiUsb();
+            capNhatTrangThaiQuet(
+                    "Đã đổi mã. Nhập mã mới trên điện thoại để ghép lại.", MauUngDung.NAU);
+        } catch (RuntimeException loi) {
+            HopThoai.hienThiCanhBao(this, loi.getMessage());
+        }
+    }
+
+    private boolean coTheNhanBarcode() {
+        return isShowing()
+                && !banHang.isDangGhiThanhToan()
+                && !dangTaiSanPham
+                && danhSachSanPhamCache != null
+                && banHang.getKieuNguon().isBlank()
+                && !coHopThoaiDangMo(SwingUtilities.getWindowAncestor(this));
+    }
+
+    private boolean coHopThoaiDangMo(Window cuaSo) {
+        if (cuaSo == null) return false;
+        for (Window con : cuaSo.getOwnedWindows()) {
+            if (con.isShowing() && con instanceof Dialog hopThoai && hopThoai.isModal())
+                return true;
+            if (coHopThoaiDangMo(con)) return true;
+        }
+        return false;
     }
 
     private void xuLyBarcodeTuDienThoai(String barcode) {
@@ -1175,6 +1206,7 @@ public class LapHoaDonPanel extends CoSoPanel {
 
     @Override
     public void removeNotify() {
+        tamDungBarcodeUsb();
         if (henGioDatLaiTrangThai != null) henGioDatLaiTrangThai.stop();
         banHang.xoaBoLangNghe(boLangNgheGioHang);
         super.removeNotify();

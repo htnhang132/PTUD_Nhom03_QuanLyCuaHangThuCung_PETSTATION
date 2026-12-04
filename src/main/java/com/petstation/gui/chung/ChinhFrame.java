@@ -503,6 +503,7 @@ public final class ChinhFrame extends JFrame {
 
     @Override
     public void dispose() {
+        PhienDangNhapService.macDinh().dongMayQuetBarcode(phienDangNhap);
         manHinhBoDangKy.layCaLamViec().xoaBoLangNghe(boLangNgheCaLamViec);
         super.dispose();
     }
