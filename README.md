@@ -25,6 +25,10 @@ java -jar target/petstation.jar
 
 Hướng dẫn đầy đủ cho VS Code, IntelliJ, Eclipse, SQL Authentication và các lỗi thường gặp: **[SETUP.md](SETUP.md)**. Nếu đã có database cũ, xem mục nâng cấp trước khi chạy; lệnh mặc định không tự xóa database cũ.
 
+Quét EAN-13 bằng điện thoại USB: mã ghép nối được giữ trong phiên đăng nhập,
+xuyên suốt các hóa đơn. Xem mục **Ghép điện thoại quét mã vạch qua USB** trong
+[SETUP.md](SETUP.md) để xử lý trạng thái tạm ngừng, đổi mã và đăng xuất.
+
 Tài khoản ứng dụng mẫu sau khi nạp SQL mới:
 
 | Tài khoản | Vai trò |
