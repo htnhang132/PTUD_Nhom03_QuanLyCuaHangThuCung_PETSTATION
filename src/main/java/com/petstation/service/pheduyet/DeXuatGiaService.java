@@ -6,6 +6,7 @@ import com.petstation.database.QuanLyGiaoDich;
 import com.petstation.model.chung.Quyen;
 import com.petstation.service.hethong.NhatKyHeThongService;
 import com.petstation.service.hethong.PhienDangNhapService;
+import com.petstation.util.DinhDang;
 
 import java.util.Objects;
 
@@ -95,8 +96,11 @@ public final class DeXuatGiaService {
                                                                                     + " lý."));
                                     if (d.giaCu() != d.giaHienTai()) {
                                         throw new IllegalArgumentException(
-                                                "Giá hiện tại đã thay đổi. Hãy từ chối và gửi đề"
-                                                        + " xuất mới.");
+                                                "Giá hiện tại của " + d.maSanPham() + " là "
+                                                        + DinhDang.dinhDang(d.giaHienTai())
+                                                        + ", còn giá gốc trên yêu cầu là "
+                                                        + DinhDang.dinhDang(d.giaCu())
+                                                        + ". Hãy từ chối và gửi đề xuất mới.");
                                     }
                                     deXuatGiaDAO.apDung(
                                             maDoiTuongHoacYeuCau, d.maSanPham(), d.giaMoi(), maNv);
