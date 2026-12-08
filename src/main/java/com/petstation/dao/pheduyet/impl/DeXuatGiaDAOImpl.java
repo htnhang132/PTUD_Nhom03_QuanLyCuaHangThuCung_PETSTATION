@@ -5,6 +5,7 @@ import static com.petstation.database.ThaoTacSQL.laySo;
 import static com.petstation.database.ThaoTacSQL.truyVan;
 
 import com.petstation.dao.pheduyet.DeXuatGiaDAO;
+import com.petstation.util.DinhDang;
 import com.petstation.util.DuLieu;
 
 import java.util.Optional;
@@ -66,22 +67,32 @@ public final class DeXuatGiaDAOImpl implements DeXuatGiaDAO {
                         maDoiTuongHoacYeuCau);
         if (dong.isEmpty()) return Optional.empty();
         Object[] d = dong.get(0);
-        String truocStr = String.valueOf(d[1]);
-        if (truocStr.contains(":")) {
-            truocStr = truocStr.substring(truocStr.lastIndexOf(':') + 1).trim();
-        }
-        String sauStr = String.valueOf(d[2]);
-        if (sauStr.contains(":")) {
-            sauStr = sauStr.substring(sauStr.lastIndexOf(':') + 1).trim();
-        }
-        long giaHienTai = (long) Double.parseDouble(truocStr);
-        long giaDeXuat = (long) Double.parseDouble(sauStr);
+        long giaCu = docGiaTrongYeuCau(d[1]);
+        long giaDeXuat = docGiaTrongYeuCau(d[2]);
+        if (giaDeXuat == 0) throw new IllegalArgumentException("Giá đề xuất phải lớn hơn 0 đồng.");
         String spMa = DuLieu.chuyenThanhChuoi(d[0]);
         long giaBanHienTai =
                 d[3] instanceof Number so
                         ? so.longValue()
                         : (long) Double.parseDouble(DuLieu.chuyenThanhChuoi(d[3]));
-        return Optional.of(new ThongTinDeXuat(spMa, giaHienTai, giaDeXuat, giaBanHienTai));
+        return Optional.of(new ThongTinDeXuat(spMa, giaCu, giaDeXuat, giaBanHienTai));
+    }
+
+    private static long docGiaTrongYeuCau(Object noiDung) {
+        String chuoi = DuLieu.chuyenThanhChuoi(noiDung);
+        // Yêu cầu từ màn hình có dạng "mã SP: giá"; dữ liệu mẫu lưu giá đã định dạng.
+        String gia = chuoi.substring(chuoi.lastIndexOf(':') + 1).trim();
+        if (gia.matches("\\d+(?:\\.0{1,2})?")) {
+            try {
+                int cham = gia.indexOf('.');
+                return Long.parseLong(cham < 0 ? gia : gia.substring(0, cham));
+            } catch (NumberFormatException loi) {
+                throw new IllegalArgumentException("Giá trong yêu cầu vượt giới hạn cho phép.", loi);
+            }
+        }
+        long soTien = DinhDang.docTienKhongAm(gia);
+        if (soTien < 0) throw new IllegalArgumentException("Giá trong yêu cầu không hợp lệ.");
+        return soTien;
     }
 
     @Override
